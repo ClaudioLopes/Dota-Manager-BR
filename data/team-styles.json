@@ -1,0 +1,682 @@
+{
+  "generatedAt": "2026-11-26T20:36:11.5559167+00:00",
+  "patches": [
+    "7.42",
+    "7.41"
+  ],
+  "minMatchesPerTeam": 20,
+  "profiles": [
+    {
+      "id": "style-01",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 35.55,
+        "killsPerMin": 1.343,
+        "heroPoolSize": 43,
+        "pushHeroRate": 0.13,
+        "lateHeroRate": 0.29
+      },
+      "eventWeights": {
+        "teamfight": 0.984,
+        "push": 1.044,
+        "pickOff": 1.153,
+        "farm": 1.063,
+        "roshan": 0.839
+      },
+      "draftPushBias": -0.783,
+      "draftLateBias": 1.495,
+      "draftPoolBreadth": 0.116
+    },
+    {
+      "id": "style-02",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 36.47,
+        "killsPerMin": 1.388,
+        "heroPoolSize": 52,
+        "pushHeroRate": 0.15,
+        "lateHeroRate": 0.18
+      },
+      "eventWeights": {
+        "teamfight": 1.042,
+        "push": 1.092,
+        "pickOff": 1.159,
+        "farm": 0.808,
+        "roshan": 0.862
+      },
+      "draftPushBias": -0.306,
+      "draftLateBias": -0.358,
+      "draftPoolBreadth": 1.973
+    },
+    {
+      "id": "style-03",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 36.63,
+        "killsPerMin": 1.56,
+        "heroPoolSize": 45,
+        "pushHeroRate": 0.16,
+        "lateHeroRate": 0.24
+      },
+      "eventWeights": {
+        "teamfight": 1.264,
+        "push": 1.124,
+        "pickOff": 1.266,
+        "farm": 0.964,
+        "roshan": 0.866
+      },
+      "draftPushBias": -0.067,
+      "draftLateBias": 0.653,
+      "draftPoolBreadth": 0.529
+    },
+    {
+      "id": "style-04",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 38.1,
+        "killsPerMin": 1.549,
+        "heroPoolSize": 41,
+        "pushHeroRate": 0.12,
+        "lateHeroRate": 0.14
+      },
+      "eventWeights": {
+        "teamfight": 1.249,
+        "push": 0.944,
+        "pickOff": 1.222,
+        "farm": 0.748,
+        "roshan": 0.902
+      },
+      "draftPushBias": -1.021,
+      "draftLateBias": -1.032,
+      "draftPoolBreadth": -0.297
+    },
+    {
+      "id": "style-05",
+      "label": "push",
+      "metrics": {
+        "avgDurationMin": 38.48,
+        "killsPerMin": 1.414,
+        "heroPoolSize": 52,
+        "pushHeroRate": 0.23,
+        "lateHeroRate": 0.24
+      },
+      "eventWeights": {
+        "teamfight": 1.075,
+        "push": 1.328,
+        "pickOff": 1.126,
+        "farm": 1.01,
+        "roshan": 0.912
+      },
+      "draftPushBias": 1.603,
+      "draftLateBias": 0.653,
+      "draftPoolBreadth": 1.973
+    },
+    {
+      "id": "style-06",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 38.87,
+        "killsPerMin": 1.391,
+        "heroPoolSize": 30,
+        "pushHeroRate": 0.1,
+        "lateHeroRate": 0.16
+      },
+      "eventWeights": {
+        "teamfight": 1.046,
+        "push": 0.854,
+        "pickOff": 1.101,
+        "farm": 0.817,
+        "roshan": 0.922
+      },
+      "draftPushBias": -1.498,
+      "draftLateBias": -0.695,
+      "draftPoolBreadth": -2.566
+    },
+    {
+      "id": "style-07",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 39.06,
+        "killsPerMin": 1.324,
+        "heroPoolSize": 35,
+        "pushHeroRate": 0.11,
+        "lateHeroRate": 0.22
+      },
+      "eventWeights": {
+        "teamfight": 0.959,
+        "push": 0.885,
+        "pickOff": 1.053,
+        "farm": 0.974,
+        "roshan": 0.926
+      },
+      "draftPushBias": -1.26,
+      "draftLateBias": 0.316,
+      "draftPoolBreadth": -1.534
+    },
+    {
+      "id": "style-08",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 39.85,
+        "killsPerMin": 1.457,
+        "heroPoolSize": 45,
+        "pushHeroRate": 0.13,
+        "lateHeroRate": 0.09
+      },
+      "eventWeights": {
+        "teamfight": 1.131,
+        "push": 0.936,
+        "pickOff": 1.119,
+        "farm": 0.665,
+        "roshan": 0.946
+      },
+      "draftPushBias": -0.783,
+      "draftLateBias": -1.874,
+      "draftPoolBreadth": 0.529
+    },
+    {
+      "id": "style-09",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 40.19,
+        "killsPerMin": 1.614,
+        "heroPoolSize": 44,
+        "pushHeroRate": 0.12,
+        "lateHeroRate": 0.19
+      },
+      "eventWeights": {
+        "teamfight": 1.333,
+        "push": 0.892,
+        "pickOff": 1.212,
+        "farm": 0.926,
+        "roshan": 0.955
+      },
+      "draftPushBias": -1.021,
+      "draftLateBias": -0.19,
+      "draftPoolBreadth": 0.322
+    },
+    {
+      "id": "style-10",
+      "label": "push",
+      "metrics": {
+        "avgDurationMin": 40.42,
+        "killsPerMin": 1.367,
+        "heroPoolSize": 43,
+        "pushHeroRate": 0.26,
+        "lateHeroRate": 0.31
+      },
+      "eventWeights": {
+        "teamfight": 1.015,
+        "push": 1.387,
+        "pickOff": 1.047,
+        "farm": 1.235,
+        "roshan": 0.96
+      },
+      "draftPushBias": 2.318,
+      "draftLateBias": 1.832,
+      "draftPoolBreadth": 0.116
+    },
+    {
+      "id": "style-11",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 40.83,
+        "killsPerMin": 1.268,
+        "heroPoolSize": 43,
+        "pushHeroRate": 0.1,
+        "lateHeroRate": 0.23
+      },
+      "eventWeights": {
+        "teamfight": 0.887,
+        "push": 0.805,
+        "pickOff": 0.973,
+        "farm": 1.043,
+        "roshan": 0.971
+      },
+      "draftPushBias": -1.498,
+      "draftLateBias": 0.484,
+      "draftPoolBreadth": 0.116
+    },
+    {
+      "id": "style-12",
+      "label": "push",
+      "metrics": {
+        "avgDurationMin": 41.4,
+        "killsPerMin": 1.281,
+        "heroPoolSize": 37,
+        "pushHeroRate": 0.19,
+        "lateHeroRate": 0.18
+      },
+      "eventWeights": {
+        "teamfight": 0.904,
+        "push": 1.112,
+        "pickOff": 0.967,
+        "farm": 0.931,
+        "roshan": 0.985
+      },
+      "draftPushBias": 0.648,
+      "draftLateBias": -0.358,
+      "draftPoolBreadth": -1.122
+    },
+    {
+      "id": "style-13",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 41.55,
+        "killsPerMin": 1.312,
+        "heroPoolSize": 42,
+        "pushHeroRate": 0.13,
+        "lateHeroRate": 0.14
+      },
+      "eventWeights": {
+        "teamfight": 0.944,
+        "push": 0.894,
+        "pickOff": 0.983,
+        "farm": 0.834,
+        "roshan": 0.989
+      },
+      "draftPushBias": -0.783,
+      "draftLateBias": -1.032,
+      "draftPoolBreadth": -0.09
+    },
+    {
+      "id": "style-14",
+      "label": "push",
+      "metrics": {
+        "avgDurationMin": 41.64,
+        "killsPerMin": 1.304,
+        "heroPoolSize": 41,
+        "pushHeroRate": 0.19,
+        "lateHeroRate": 0.12
+      },
+      "eventWeights": {
+        "teamfight": 0.933,
+        "push": 1.106,
+        "pickOff": 0.976,
+        "farm": 0.786,
+        "roshan": 0.991
+      },
+      "draftPushBias": 0.648,
+      "draftLateBias": -1.369,
+      "draftPoolBreadth": -0.297
+    },
+    {
+      "id": "style-15",
+      "label": "push",
+      "metrics": {
+        "avgDurationMin": 41.9,
+        "killsPerMin": 1.455,
+        "heroPoolSize": 44,
+        "pushHeroRate": 0.22,
+        "lateHeroRate": 0.19
+      },
+      "eventWeights": {
+        "teamfight": 1.128,
+        "push": 1.207,
+        "pickOff": 1.067,
+        "farm": 0.969,
+        "roshan": 0.998
+      },
+      "draftPushBias": 1.364,
+      "draftLateBias": -0.19,
+      "draftPoolBreadth": 0.322
+    },
+    {
+      "id": "style-16",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 42.04,
+        "killsPerMin": 1.328,
+        "heroPoolSize": 49,
+        "pushHeroRate": 0.15,
+        "lateHeroRate": 0.16
+      },
+      "eventWeights": {
+        "teamfight": 0.964,
+        "push": 0.953,
+        "pickOff": 0.981,
+        "farm": 0.897,
+        "roshan": 1.001
+      },
+      "draftPushBias": -0.306,
+      "draftLateBias": -0.695,
+      "draftPoolBreadth": 1.354
+    },
+    {
+      "id": "style-17",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 42.43,
+        "killsPerMin": 1.66,
+        "heroPoolSize": 37,
+        "pushHeroRate": 0.15,
+        "lateHeroRate": 0.24
+      },
+      "eventWeights": {
+        "teamfight": 1.392,
+        "push": 0.943,
+        "pickOff": 1.185,
+        "farm": 1.109,
+        "roshan": 1.011
+      },
+      "draftPushBias": -0.306,
+      "draftLateBias": 0.653,
+      "draftPoolBreadth": -1.122
+    },
+    {
+      "id": "style-18",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 42.91,
+        "killsPerMin": 1.313,
+        "heroPoolSize": 39,
+        "pushHeroRate": 0.18,
+        "lateHeroRate": 0.1
+      },
+      "eventWeights": {
+        "teamfight": 0.945,
+        "push": 1.039,
+        "pickOff": 0.95,
+        "farm": 0.767,
+        "roshan": 1.023
+      },
+      "draftPushBias": 0.41,
+      "draftLateBias": -1.706,
+      "draftPoolBreadth": -0.709
+    },
+    {
+      "id": "style-19",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 43.05,
+        "killsPerMin": 1.423,
+        "heroPoolSize": 40,
+        "pushHeroRate": 0.15,
+        "lateHeroRate": 0.17
+      },
+      "eventWeights": {
+        "teamfight": 1.087,
+        "push": 0.928,
+        "pickOff": 1.017,
+        "farm": 0.947,
+        "roshan": 1.026
+      },
+      "draftPushBias": -0.306,
+      "draftLateBias": -0.526,
+      "draftPoolBreadth": -0.503
+    },
+    {
+      "id": "style-20",
+      "label": "late game",
+      "metrics": {
+        "avgDurationMin": 43.16,
+        "killsPerMin": 1.249,
+        "heroPoolSize": 50,
+        "pushHeroRate": 0.12,
+        "lateHeroRate": 0.25
+      },
+      "eventWeights": {
+        "teamfight": 0.862,
+        "push": 0.818,
+        "pickOff": 0.902,
+        "farm": 1.152,
+        "roshan": 1.029
+      },
+      "draftPushBias": -1.021,
+      "draftLateBias": 0.821,
+      "draftPoolBreadth": 1.56
+    },
+    {
+      "id": "style-21",
+      "label": "late game",
+      "metrics": {
+        "avgDurationMin": 43.36,
+        "killsPerMin": 1.169,
+        "heroPoolSize": 37,
+        "pushHeroRate": 0.16,
+        "lateHeroRate": 0.3
+      },
+      "eventWeights": {
+        "teamfight": 0.759,
+        "push": 0.956,
+        "pickOff": 0.846,
+        "farm": 1.284,
+        "roshan": 1.034
+      },
+      "draftPushBias": -0.067,
+      "draftLateBias": 1.664,
+      "draftPoolBreadth": -1.122
+    },
+    {
+      "id": "style-22",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 43.56,
+        "killsPerMin": 1.215,
+        "heroPoolSize": 41,
+        "pushHeroRate": 0.16,
+        "lateHeroRate": 0.22
+      },
+      "eventWeights": {
+        "teamfight": 0.819,
+        "push": 0.951,
+        "pickOff": 0.87,
+        "farm": 1.086,
+        "roshan": 1.039
+      },
+      "draftPushBias": -0.067,
+      "draftLateBias": 0.316,
+      "draftPoolBreadth": -0.297
+    },
+    {
+      "id": "style-23",
+      "label": "late game",
+      "metrics": {
+        "avgDurationMin": 43.68,
+        "killsPerMin": 1.327,
+        "heroPoolSize": 43,
+        "pushHeroRate": 0.19,
+        "lateHeroRate": 0.27
+      },
+      "eventWeights": {
+        "teamfight": 0.963,
+        "push": 1.055,
+        "pickOff": 0.939,
+        "farm": 1.216,
+        "roshan": 1.042
+      },
+      "draftPushBias": 0.648,
+      "draftLateBias": 1.158,
+      "draftPoolBreadth": 0.116
+    },
+    {
+      "id": "style-24",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 44.02,
+        "killsPerMin": 1.306,
+        "heroPoolSize": 42,
+        "pushHeroRate": 0.15,
+        "lateHeroRate": 0.19
+      },
+      "eventWeights": {
+        "teamfight": 0.936,
+        "push": 0.904,
+        "pickOff": 0.917,
+        "farm": 1.022,
+        "roshan": 1.051
+      },
+      "draftPushBias": -0.306,
+      "draftLateBias": -0.19,
+      "draftPoolBreadth": -0.09
+    },
+    {
+      "id": "style-25",
+      "label": "late game",
+      "metrics": {
+        "avgDurationMin": 44.07,
+        "killsPerMin": 1.311,
+        "heroPoolSize": 43,
+        "pushHeroRate": 0.25,
+        "lateHeroRate": 0.26
+      },
+      "eventWeights": {
+        "teamfight": 0.942,
+        "push": 1.26,
+        "pickOff": 0.919,
+        "farm": 1.2,
+        "roshan": 1.052
+      },
+      "draftPushBias": 2.08,
+      "draftLateBias": 0.99,
+      "draftPoolBreadth": 0.116
+    },
+    {
+      "id": "style-26",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 44.56,
+        "killsPerMin": 1.359,
+        "heroPoolSize": 36,
+        "pushHeroRate": 0.2,
+        "lateHeroRate": 0.13
+      },
+      "eventWeights": {
+        "teamfight": 1.004,
+        "push": 1.069,
+        "pickOff": 0.938,
+        "farm": 0.884,
+        "roshan": 1.064
+      },
+      "draftPushBias": 0.887,
+      "draftLateBias": -1.2,
+      "draftPoolBreadth": -1.328
+    },
+    {
+      "id": "style-27",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 44.59,
+        "killsPerMin": 1.341,
+        "heroPoolSize": 42,
+        "pushHeroRate": 0.16,
+        "lateHeroRate": 0.14
+      },
+      "eventWeights": {
+        "teamfight": 0.981,
+        "push": 0.925,
+        "pickOff": 0.926,
+        "farm": 0.91,
+        "roshan": 1.065
+      },
+      "draftPushBias": -0.067,
+      "draftLateBias": -1.032,
+      "draftPoolBreadth": -0.09
+    },
+    {
+      "id": "style-28",
+      "label": "luta",
+      "metrics": {
+        "avgDurationMin": 45.11,
+        "killsPerMin": 1.43,
+        "heroPoolSize": 43,
+        "pushHeroRate": 0.16,
+        "lateHeroRate": 0.18
+      },
+      "eventWeights": {
+        "teamfight": 1.096,
+        "push": 0.912,
+        "pickOff": 0.97,
+        "farm": 1.024,
+        "roshan": 1.078
+      },
+      "draftPushBias": -0.067,
+      "draftLateBias": -0.358,
+      "draftPoolBreadth": 0.116
+    },
+    {
+      "id": "style-29",
+      "label": "late game",
+      "metrics": {
+        "avgDurationMin": 45.94,
+        "killsPerMin": 1.221,
+        "heroPoolSize": 46,
+        "pushHeroRate": 0.15,
+        "lateHeroRate": 0.27
+      },
+      "eventWeights": {
+        "teamfight": 0.826,
+        "push": 0.856,
+        "pickOff": 0.815,
+        "farm": 1.272,
+        "roshan": 1.099
+      },
+      "draftPushBias": -0.306,
+      "draftLateBias": 1.158,
+      "draftPoolBreadth": 0.735
+    },
+    {
+      "id": "style-30",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 46.58,
+        "killsPerMin": 1.275,
+        "heroPoolSize": 38,
+        "pushHeroRate": 0.17,
+        "lateHeroRate": 0.14
+      },
+      "eventWeights": {
+        "teamfight": 0.896,
+        "push": 0.911,
+        "pickOff": 0.833,
+        "farm": 0.96,
+        "roshan": 1.115
+      },
+      "draftPushBias": 0.171,
+      "draftLateBias": -1.032,
+      "draftPoolBreadth": -0.915
+    },
+    {
+      "id": "style-31",
+      "label": "equilibrado",
+      "metrics": {
+        "avgDurationMin": 46.93,
+        "killsPerMin": 1.203,
+        "heroPoolSize": 47,
+        "pushHeroRate": 0.13,
+        "lateHeroRate": 0.22
+      },
+      "eventWeights": {
+        "teamfight": 0.803,
+        "push": 0.759,
+        "pickOff": 0.778,
+        "farm": 1.171,
+        "roshan": 1.123
+      },
+      "draftPushBias": -0.783,
+      "draftLateBias": 0.316,
+      "draftPoolBreadth": 0.941
+    },
+    {
+      "id": "style-32",
+      "label": "late game",
+      "metrics": {
+        "avgDurationMin": 47.04,
+        "killsPerMin": 1.224,
+        "heroPoolSize": 48,
+        "pushHeroRate": 0.24,
+        "lateHeroRate": 0.28
+      },
+      "eventWeights": {
+        "teamfight": 0.83,
+        "push": 1.15,
+        "pickOff": 0.789,
+        "farm": 1.325,
+        "roshan": 1.126
+      },
+      "draftPushBias": 1.841,
+      "draftLateBias": 1.327,
+      "draftPoolBreadth": 1.148
+    }
+  ]
+}

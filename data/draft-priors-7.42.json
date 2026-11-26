@@ -1,0 +1,2168 @@
+{
+  "patch": "7.42",
+  "generatedAt": "2026-11-26T20:36:11.5559167+00:00",
+  "matchCount": 989,
+  "blendWeight": 0.1975,
+  "draftOrderAgreement": 1,
+  "heroes": [
+    {
+      "heroId": 1,
+      "name": "Anti-Mage",
+      "banRate": [
+        0.0547,
+        0.0908,
+        0.103
+      ],
+      "pickRate": [
+        0.0106,
+        0.0657,
+        0.0318
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.2485,
+      "totalPickRate": 0.1081
+    },
+    {
+      "heroId": 2,
+      "name": "Axe",
+      "banRate": [
+        0.0052,
+        0.0149,
+        0.0318
+      ],
+      "pickRate": [
+        0.0009,
+        0.0362,
+        0.0271
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0519,
+      "totalPickRate": 0.06420000000000001
+    },
+    {
+      "heroId": 3,
+      "name": "Bane",
+      "banRate": [
+        0.0203,
+        0.015,
+        0.0088
+      ],
+      "pickRate": [
+        0.0141,
+        0.0554,
+        0.0026
+      ],
+      "firstPickRate": 0.0035,
+      "totalBanRate": 0.0441,
+      "totalPickRate": 0.0721
+    },
+    {
+      "heroId": 4,
+      "name": "Bloodseeker",
+      "banRate": [
+        0,
+        0,
+        0.0096
+      ],
+      "pickRate": [
+        0,
+        0.0035,
+        0.0052
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0096,
+      "totalPickRate": 0.0087
+    },
+    {
+      "heroId": 5,
+      "name": "Crystal Maiden",
+      "banRate": [
+        0.0009,
+        0,
+        0.0025
+      ],
+      "pickRate": [
+        0.0009,
+        0.0071,
+        0
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.0034000000000000002,
+      "totalPickRate": 0.008
+    },
+    {
+      "heroId": 6,
+      "name": "Drow Ranger",
+      "banRate": [
+        0,
+        0.0009,
+        0.0069
+      ],
+      "pickRate": [
+        0,
+        0.0026,
+        0.0069
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0078,
+      "totalPickRate": 0.0095
+    },
+    {
+      "heroId": 7,
+      "name": "Earthshaker",
+      "banRate": [
+        0.0776,
+        0.0489,
+        0.0718
+      ],
+      "pickRate": [
+        0.0288,
+        0.1166,
+        0.0358
+      ],
+      "firstPickRate": 0.0112,
+      "totalBanRate": 0.1983,
+      "totalPickRate": 0.1812
+    },
+    {
+      "heroId": 8,
+      "name": "Juggernaut",
+      "banRate": [
+        0.0009,
+        0,
+        0.0097
+      ],
+      "pickRate": [
+        0,
+        0.0079,
+        0.0018
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0106,
+      "totalPickRate": 0.0097
+    },
+    {
+      "heroId": 9,
+      "name": "Mirana",
+      "banRate": [
+        0.0132,
+        0.0185,
+        0.0131
+      ],
+      "pickRate": [
+        0.0237,
+        0.1198,
+        0.006
+      ],
+      "firstPickRate": 0.0088,
+      "totalBanRate": 0.0448,
+      "totalPickRate": 0.14950000000000002
+    },
+    {
+      "heroId": 10,
+      "name": "Morphling",
+      "banRate": [
+        0.0034,
+        0.0018,
+        0.0053
+      ],
+      "pickRate": [
+        0,
+        0.0035,
+        0.0071
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.010499999999999999,
+      "totalPickRate": 0.0106
+    },
+    {
+      "heroId": 11,
+      "name": "Shadow Fiend",
+      "banRate": [
+        0.0035,
+        0.0018,
+        0.0035
+      ],
+      "pickRate": [
+        0,
+        0.0053,
+        0.0088
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0088,
+      "totalPickRate": 0.014100000000000001
+    },
+    {
+      "heroId": 12,
+      "name": "Phantom Lancer",
+      "banRate": [
+        0.0087,
+        0.0052,
+        0.0833
+      ],
+      "pickRate": [
+        0,
+        0.0202,
+        0.0227
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0972,
+      "totalPickRate": 0.0429
+    },
+    {
+      "heroId": 13,
+      "name": "Puck",
+      "banRate": [
+        0.0361,
+        0.0318,
+        0.1239
+      ],
+      "pickRate": [
+        0.0026,
+        0.0359,
+        0.0407
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.1918,
+      "totalPickRate": 0.07919999999999999
+    },
+    {
+      "heroId": 14,
+      "name": "Pudge",
+      "banRate": [
+        0.0043,
+        0.0044,
+        0.0071
+      ],
+      "pickRate": [
+        0.0034,
+        0.0274,
+        0.0166
+      ],
+      "firstPickRate": 0.0034,
+      "totalBanRate": 0.0158,
+      "totalPickRate": 0.0474
+    },
+    {
+      "heroId": 15,
+      "name": "Razor",
+      "banRate": [
+        0,
+        0,
+        0.0018
+      ],
+      "pickRate": [
+        0,
+        0.0018,
+        0.0018
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0018,
+      "totalPickRate": 0.0036
+    },
+    {
+      "heroId": 16,
+      "name": "Sand King",
+      "banRate": [
+        0.0281,
+        0.0241,
+        0.0505
+      ],
+      "pickRate": [
+        0.03,
+        0.0941,
+        0.0237
+      ],
+      "firstPickRate": 0.005,
+      "totalBanRate": 0.1027,
+      "totalPickRate": 0.1478
+    },
+    {
+      "heroId": 17,
+      "name": "Storm Spirit",
+      "banRate": [
+        0.0131,
+        0.0238,
+        0.0744
+      ],
+      "pickRate": [
+        0.0009,
+        0.0491,
+        0.0459
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.1113,
+      "totalPickRate": 0.0959
+    },
+    {
+      "heroId": 18,
+      "name": "Sven",
+      "banRate": [
+        0.0062,
+        0.0131,
+        0.1057
+      ],
+      "pickRate": [
+        0.0088,
+        0.0836,
+        0.0586
+      ],
+      "firstPickRate": 0.0053,
+      "totalBanRate": 0.125,
+      "totalPickRate": 0.151
+    },
+    {
+      "heroId": 19,
+      "name": "Tiny",
+      "banRate": [
+        0.0132,
+        0.0219,
+        0.0879
+      ],
+      "pickRate": [
+        0.0044,
+        0.0542,
+        0.0256
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.123,
+      "totalPickRate": 0.0842
+    },
+    {
+      "heroId": 20,
+      "name": "Vengeful Spirit",
+      "banRate": [
+        0,
+        0,
+        0
+      ],
+      "pickRate": [
+        0,
+        0.0026,
+        0.0026
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0,
+      "totalPickRate": 0.0052
+    },
+    {
+      "heroId": 21,
+      "name": "Windranger",
+      "banRate": [
+        0.0589,
+        0.071,
+        0.0378
+      ],
+      "pickRate": [
+        0.0788,
+        0.2941,
+        0.0505
+      ],
+      "firstPickRate": 0.0448,
+      "totalBanRate": 0.1677,
+      "totalPickRate": 0.42339999999999994
+    },
+    {
+      "heroId": 22,
+      "name": "Zeus",
+      "banRate": [
+        0,
+        0,
+        0.0035
+      ],
+      "pickRate": [
+        0.0009,
+        0.0009,
+        0.0052
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0035,
+      "totalPickRate": 0.006999999999999999
+    },
+    {
+      "heroId": 23,
+      "name": "Kunkka",
+      "banRate": [
+        0,
+        0.0009,
+        0.0018
+      ],
+      "pickRate": [
+        0,
+        0.006,
+        0.0096
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0027,
+      "totalPickRate": 0.0156
+    },
+    {
+      "heroId": 25,
+      "name": "Lina",
+      "banRate": [
+        0.0159,
+        0.0202,
+        0.021
+      ],
+      "pickRate": [
+        0.0026,
+        0.015,
+        0.0168
+      ],
+      "firstPickRate": 0.0026,
+      "totalBanRate": 0.0571,
+      "totalPickRate": 0.0344
+    },
+    {
+      "heroId": 26,
+      "name": "Lion",
+      "banRate": [
+        0.0053,
+        0.0026,
+        0.0018
+      ],
+      "pickRate": [
+        0.0035,
+        0.0159,
+        0
+      ],
+      "firstPickRate": 0.0035,
+      "totalBanRate": 0.0097,
+      "totalPickRate": 0.0194
+    },
+    {
+      "heroId": 27,
+      "name": "Shadow Shaman",
+      "banRate": [
+        0,
+        0,
+        0
+      ],
+      "pickRate": [
+        0,
+        0.0018,
+        0.0009
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0,
+      "totalPickRate": 0.0027
+    },
+    {
+      "heroId": 28,
+      "name": "Slardar",
+      "banRate": [
+        0.0018,
+        0.0119,
+        0.046
+      ],
+      "pickRate": [
+        0.0026,
+        0.021,
+        0.0315
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0597,
+      "totalPickRate": 0.0551
+    },
+    {
+      "heroId": 29,
+      "name": "Tidehunter",
+      "banRate": [
+        0,
+        0.0084,
+        0.0268
+      ],
+      "pickRate": [
+        0,
+        0.015,
+        0.0365
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0352,
+      "totalPickRate": 0.0515
+    },
+    {
+      "heroId": 30,
+      "name": "Witch Doctor",
+      "banRate": [
+        0.0988,
+        0.0588,
+        0.014
+      ],
+      "pickRate": [
+        0.1017,
+        0.2168,
+        0.0043
+      ],
+      "firstPickRate": 0.0626,
+      "totalBanRate": 0.1716,
+      "totalPickRate": 0.32280000000000003
+    },
+    {
+      "heroId": 31,
+      "name": "Lich",
+      "banRate": [
+        0.0009,
+        0.0018,
+        0
+      ],
+      "pickRate": [
+        0.0034,
+        0.0238,
+        0.0026
+      ],
+      "firstPickRate": 0.0034,
+      "totalBanRate": 0.0027,
+      "totalPickRate": 0.0298
+    },
+    {
+      "heroId": 32,
+      "name": "Riki",
+      "banRate": [
+        0.0193,
+        0.0125,
+        0.0084
+      ],
+      "pickRate": [
+        0.0025,
+        0.0109,
+        0.0034
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0402,
+      "totalPickRate": 0.0168
+    },
+    {
+      "heroId": 33,
+      "name": "Enigma",
+      "banRate": [
+        0.557,
+        0.0503,
+        0.0494
+      ],
+      "pickRate": [
+        0.063,
+        0.0349,
+        0.0088
+      ],
+      "firstPickRate": 0.0393,
+      "totalBanRate": 0.6567000000000001,
+      "totalPickRate": 0.1067
+    },
+    {
+      "heroId": 34,
+      "name": "Tinker",
+      "banRate": [
+        0.0035,
+        0.0018,
+        0.0078
+      ],
+      "pickRate": [
+        0,
+        0.0009,
+        0
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0131,
+      "totalPickRate": 0.0009
+    },
+    {
+      "heroId": 35,
+      "name": "Sniper",
+      "banRate": [
+        0.0043,
+        0.0009,
+        0.0163
+      ],
+      "pickRate": [
+        0,
+        0.0169,
+        0.0076
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0215,
+      "totalPickRate": 0.024499999999999997
+    },
+    {
+      "heroId": 36,
+      "name": "Necrophos",
+      "banRate": [
+        0.1455,
+        0.0739,
+        0.101
+      ],
+      "pickRate": [
+        0.0132,
+        0.0783,
+        0.0378
+      ],
+      "firstPickRate": 0.0035,
+      "totalBanRate": 0.3204,
+      "totalPickRate": 0.1293
+    },
+    {
+      "heroId": 37,
+      "name": "Warlock",
+      "banRate": [
+        0.0084,
+        0.0119,
+        0.0026
+      ],
+      "pickRate": [
+        0.0151,
+        0.0328,
+        0.0069
+      ],
+      "firstPickRate": 0.0025,
+      "totalBanRate": 0.022899999999999997,
+      "totalPickRate": 0.0548
+    },
+    {
+      "heroId": 38,
+      "name": "Beastmaster",
+      "banRate": [
+        0.1885,
+        0.0399,
+        0.0807
+      ],
+      "pickRate": [
+        0.0387,
+        0.046,
+        0.0405
+      ],
+      "firstPickRate": 0.0277,
+      "totalBanRate": 0.3091,
+      "totalPickRate": 0.1252
+    },
+    {
+      "heroId": 39,
+      "name": "Queen of Pain",
+      "banRate": [
+        0.0137,
+        0.0143,
+        0.0285
+      ],
+      "pickRate": [
+        0.0025,
+        0.0163,
+        0.0138
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0565,
+      "totalPickRate": 0.0326
+    },
+    {
+      "heroId": 40,
+      "name": "Venomancer",
+      "banRate": [
+        0,
+        0.0018,
+        0
+      ],
+      "pickRate": [
+        0.0018,
+        0.0088,
+        0.0018
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.0018,
+      "totalPickRate": 0.0124
+    },
+    {
+      "heroId": 41,
+      "name": "Faceless Void",
+      "banRate": [
+        0,
+        0,
+        0.0156
+      ],
+      "pickRate": [
+        0,
+        0.0009,
+        0.0068
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0156,
+      "totalPickRate": 0.007699999999999999
+    },
+    {
+      "heroId": 42,
+      "name": "Wraith King",
+      "banRate": [
+        0,
+        0,
+        0
+      ],
+      "pickRate": [
+        0,
+        0.0009,
+        0.0026
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0,
+      "totalPickRate": 0.0034999999999999996
+    },
+    {
+      "heroId": 43,
+      "name": "Death Prophet",
+      "banRate": [
+        0.0396,
+        0.0138,
+        0.0121
+      ],
+      "pickRate": [
+        0.0053,
+        0.0522,
+        0.0159
+      ],
+      "firstPickRate": 0.0035,
+      "totalBanRate": 0.0655,
+      "totalPickRate": 0.0734
+    },
+    {
+      "heroId": 44,
+      "name": "Phantom Assassin",
+      "banRate": [
+        0,
+        0.0059,
+        0.0175
+      ],
+      "pickRate": [
+        0,
+        0.0034,
+        0.0134
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0234,
+      "totalPickRate": 0.0168
+    },
+    {
+      "heroId": 45,
+      "name": "Pugna",
+      "banRate": [
+        0,
+        0.0009,
+        0.0043
+      ],
+      "pickRate": [
+        0,
+        0.0122,
+        0.0026
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0052,
+      "totalPickRate": 0.0148
+    },
+    {
+      "heroId": 46,
+      "name": "Templar Assassin",
+      "banRate": [
+        0,
+        0,
+        0.0097
+      ],
+      "pickRate": [
+        0,
+        0.0053,
+        0.0106
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0097,
+      "totalPickRate": 0.0159
+    },
+    {
+      "heroId": 47,
+      "name": "Viper",
+      "banRate": [
+        0.1242,
+        0.0838,
+        0.0979
+      ],
+      "pickRate": [
+        0.0122,
+        0.0519,
+        0.0271
+      ],
+      "firstPickRate": 0.0034,
+      "totalBanRate": 0.3059,
+      "totalPickRate": 0.0912
+    },
+    {
+      "heroId": 48,
+      "name": "Luna",
+      "banRate": [
+        0,
+        0.0044,
+        0.0509
+      ],
+      "pickRate": [
+        0.0009,
+        0.0247,
+        0.0316
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0553,
+      "totalPickRate": 0.0572
+    },
+    {
+      "heroId": 49,
+      "name": "Dragon Knight",
+      "banRate": [
+        0.1904,
+        0.0944,
+        0.0448
+      ],
+      "pickRate": [
+        0.0947,
+        0.2042,
+        0.0464
+      ],
+      "firstPickRate": 0.0483,
+      "totalBanRate": 0.3296,
+      "totalPickRate": 0.3453
+    },
+    {
+      "heroId": 50,
+      "name": "Dazzle",
+      "banRate": [
+        0.126,
+        0.1151,
+        0.0177
+      ],
+      "pickRate": [
+        0.073,
+        0.174,
+        0.0053
+      ],
+      "firstPickRate": 0.0366,
+      "totalBanRate": 0.2588,
+      "totalPickRate": 0.2523
+    },
+    {
+      "heroId": 51,
+      "name": "Clockwerk",
+      "banRate": [
+        0.0079,
+        0.014,
+        0.0124
+      ],
+      "pickRate": [
+        0.0035,
+        0.0782,
+        0.0078
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.034300000000000004,
+      "totalPickRate": 0.08950000000000001
+    },
+    {
+      "heroId": 52,
+      "name": "Leshrac",
+      "banRate": [
+        0,
+        0,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.0009,
+        0.0044
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0009,
+      "totalPickRate": 0.0053
+    },
+    {
+      "heroId": 53,
+      "name": "Nature\u0027s Prophet",
+      "banRate": [
+        0.2065,
+        0.075,
+        0.0533
+      ],
+      "pickRate": [
+        0.0474,
+        0.0948,
+        0.0228
+      ],
+      "firstPickRate": 0.0203,
+      "totalBanRate": 0.3348,
+      "totalPickRate": 0.16499999999999998
+    },
+    {
+      "heroId": 54,
+      "name": "Lifestealer",
+      "banRate": [
+        0.0106,
+        0.0464,
+        0.1316
+      ],
+      "pickRate": [
+        0.0035,
+        0.0511,
+        0.0247
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.1886,
+      "totalPickRate": 0.07930000000000001
+    },
+    {
+      "heroId": 55,
+      "name": "Dark Seer",
+      "banRate": [
+        0.0467,
+        0.0361,
+        0.0777
+      ],
+      "pickRate": [
+        0.0132,
+        0.0704,
+        0.0349
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.1605,
+      "totalPickRate": 0.11850000000000001
+    },
+    {
+      "heroId": 56,
+      "name": "Clinkz",
+      "banRate": [
+        0.0053,
+        0.0105,
+        0.0282
+      ],
+      "pickRate": [
+        0.0009,
+        0.0237,
+        0.0262
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.044,
+      "totalPickRate": 0.0508
+    },
+    {
+      "heroId": 57,
+      "name": "Omniknight",
+      "banRate": [
+        0.0025,
+        0.005,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.005,
+        0.0068
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0084,
+      "totalPickRate": 0.0118
+    },
+    {
+      "heroId": 58,
+      "name": "Enchantress",
+      "banRate": [
+        0.0635,
+        0.0093,
+        0.0035
+      ],
+      "pickRate": [
+        0.0143,
+        0.0406,
+        0.0018
+      ],
+      "firstPickRate": 0.005,
+      "totalBanRate": 0.0763,
+      "totalPickRate": 0.0567
+    },
+    {
+      "heroId": 59,
+      "name": "Huskar",
+      "banRate": [
+        0.0279,
+        0.0141,
+        0.0605
+      ],
+      "pickRate": [
+        0,
+        0.0103,
+        0.0071
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.10250000000000001,
+      "totalPickRate": 0.0174
+    },
+    {
+      "heroId": 60,
+      "name": "Night Stalker",
+      "banRate": [
+        0.0149,
+        0.0213,
+        0.0281
+      ],
+      "pickRate": [
+        0.0035,
+        0.0207,
+        0.0112
+      ],
+      "firstPickRate": 0.0018,
+      "totalBanRate": 0.0643,
+      "totalPickRate": 0.0354
+    },
+    {
+      "heroId": 61,
+      "name": "Broodmother",
+      "banRate": [
+        0.0025,
+        0.0025,
+        0.0044
+      ],
+      "pickRate": [
+        0,
+        0.0018,
+        0.0044
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0094,
+      "totalPickRate": 0.006200000000000001
+    },
+    {
+      "heroId": 62,
+      "name": "Bounty Hunter",
+      "banRate": [
+        0.6747,
+        0.0276,
+        0.0009
+      ],
+      "pickRate": [
+        0.0597,
+        0.0404,
+        0
+      ],
+      "firstPickRate": 0.0519,
+      "totalBanRate": 0.7031999999999999,
+      "totalPickRate": 0.1001
+    },
+    {
+      "heroId": 63,
+      "name": "Weaver",
+      "banRate": [
+        0.0084,
+        0.0018,
+        0.0118
+      ],
+      "pickRate": [
+        0.0025,
+        0.0135,
+        0.0085
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.022,
+      "totalPickRate": 0.0245
+    },
+    {
+      "heroId": 64,
+      "name": "Jakiro",
+      "banRate": [
+        0,
+        0,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.0263,
+        0
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0009,
+      "totalPickRate": 0.0263
+    },
+    {
+      "heroId": 65,
+      "name": "Batrider",
+      "banRate": [
+        0.0277,
+        0.0146,
+        0.0293
+      ],
+      "pickRate": [
+        0.0084,
+        0.0507,
+        0.0207
+      ],
+      "firstPickRate": 0.0059,
+      "totalBanRate": 0.0716,
+      "totalPickRate": 0.0798
+    },
+    {
+      "heroId": 66,
+      "name": "Chen",
+      "banRate": [
+        0.1409,
+        0.0025,
+        0
+      ],
+      "pickRate": [
+        0.0109,
+        0,
+        0
+      ],
+      "firstPickRate": 0.0075,
+      "totalBanRate": 0.1434,
+      "totalPickRate": 0.0109
+    },
+    {
+      "heroId": 67,
+      "name": "Spectre",
+      "banRate": [
+        0,
+        0,
+        0.0106
+      ],
+      "pickRate": [
+        0,
+        0.0018,
+        0.0071
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0106,
+      "totalPickRate": 0.0089
+    },
+    {
+      "heroId": 68,
+      "name": "Ancient Apparition",
+      "banRate": [
+        0.006,
+        0.0094,
+        0.0093
+      ],
+      "pickRate": [
+        0,
+        0.0365,
+        0.0009
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0247,
+      "totalPickRate": 0.037399999999999996
+    },
+    {
+      "heroId": 69,
+      "name": "Doom",
+      "banRate": [
+        0.101,
+        0.1217,
+        0.1616
+      ],
+      "pickRate": [
+        0.0247,
+        0.1188,
+        0.0384
+      ],
+      "firstPickRate": 0.0097,
+      "totalBanRate": 0.3843,
+      "totalPickRate": 0.1819
+    },
+    {
+      "heroId": 70,
+      "name": "Ursa",
+      "banRate": [
+        0.0009,
+        0.0141,
+        0.1078
+      ],
+      "pickRate": [
+        0.0009,
+        0.03,
+        0.0405
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.1228,
+      "totalPickRate": 0.0714
+    },
+    {
+      "heroId": 71,
+      "name": "Spirit Breaker",
+      "banRate": [
+        0.0131,
+        0.0263,
+        0.0053
+      ],
+      "pickRate": [
+        0.0079,
+        0.0437,
+        0.0009
+      ],
+      "firstPickRate": 0.0035,
+      "totalBanRate": 0.044700000000000004,
+      "totalPickRate": 0.052500000000000005
+    },
+    {
+      "heroId": 72,
+      "name": "Gyrocopter",
+      "banRate": [
+        0.0203,
+        0.015,
+        0.0193
+      ],
+      "pickRate": [
+        0.0106,
+        0.0473,
+        0.0079
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.054599999999999996,
+      "totalPickRate": 0.0658
+    },
+    {
+      "heroId": 73,
+      "name": "Alchemist",
+      "banRate": [
+        0,
+        0.005,
+        0.0087
+      ],
+      "pickRate": [
+        0,
+        0.0069,
+        0.0113
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0137,
+      "totalPickRate": 0.0182
+    },
+    {
+      "heroId": 74,
+      "name": "Invoker",
+      "banRate": [
+        0.1522,
+        0.0377,
+        0.056
+      ],
+      "pickRate": [
+        0.0255,
+        0.0558,
+        0.0391
+      ],
+      "firstPickRate": 0.0071,
+      "totalBanRate": 0.2459,
+      "totalPickRate": 0.12040000000000001
+    },
+    {
+      "heroId": 75,
+      "name": "Silencer",
+      "banRate": [
+        0.0052,
+        0.0043,
+        0.0103
+      ],
+      "pickRate": [
+        0.0018,
+        0.0147,
+        0.0026
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.019799999999999998,
+      "totalPickRate": 0.0191
+    },
+    {
+      "heroId": 76,
+      "name": "Outworld Devourer",
+      "banRate": [
+        0.0997,
+        0.08,
+        0.1069
+      ],
+      "pickRate": [
+        0.0106,
+        0.0633,
+        0.0378
+      ],
+      "firstPickRate": 0.0026,
+      "totalBanRate": 0.28659999999999997,
+      "totalPickRate": 0.1117
+    },
+    {
+      "heroId": 77,
+      "name": "Lycan",
+      "banRate": [
+        0.3148,
+        0.0558,
+        0.0552
+      ],
+      "pickRate": [
+        0.0409,
+        0.0535,
+        0.023
+      ],
+      "firstPickRate": 0.0271,
+      "totalBanRate": 0.42580000000000007,
+      "totalPickRate": 0.1174
+    },
+    {
+      "heroId": 78,
+      "name": "Brewmaster",
+      "banRate": [
+        0.3454,
+        0.0654,
+        0.0832
+      ],
+      "pickRate": [
+        0.0832,
+        0.0814,
+        0.035
+      ],
+      "firstPickRate": 0.0449,
+      "totalBanRate": 0.494,
+      "totalPickRate": 0.1996
+    },
+    {
+      "heroId": 79,
+      "name": "Shadow Demon",
+      "banRate": [
+        0.0859,
+        0.0235,
+        0.0096
+      ],
+      "pickRate": [
+        0.0277,
+        0.063,
+        0.0113
+      ],
+      "firstPickRate": 0.0225,
+      "totalBanRate": 0.119,
+      "totalPickRate": 0.10200000000000001
+    },
+    {
+      "heroId": 80,
+      "name": "Lone Druid",
+      "banRate": [
+        0.4831,
+        0.0496,
+        0.0281
+      ],
+      "pickRate": [
+        0.0627,
+        0.0405,
+        0.0121
+      ],
+      "firstPickRate": 0.0514,
+      "totalBanRate": 0.5608,
+      "totalPickRate": 0.11530000000000001
+    },
+    {
+      "heroId": 81,
+      "name": "Chaos Knight",
+      "banRate": [
+        0.0175,
+        0.0075,
+        0.016
+      ],
+      "pickRate": [
+        0.005,
+        0.0344,
+        0.0119
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.041,
+      "totalPickRate": 0.0513
+    },
+    {
+      "heroId": 82,
+      "name": "Meepo",
+      "banRate": [
+        0.0088,
+        0.0026,
+        0.0085
+      ],
+      "pickRate": [
+        0,
+        0,
+        0.0043
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0199,
+      "totalPickRate": 0.0043
+    },
+    {
+      "heroId": 83,
+      "name": "Treant Protector",
+      "banRate": [
+        0.0009,
+        0,
+        0
+      ],
+      "pickRate": [
+        0,
+        0.0009,
+        0
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0009,
+      "totalPickRate": 0.0009
+    },
+    {
+      "heroId": 84,
+      "name": "Ogre Magi",
+      "banRate": [
+        0,
+        0.0009,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.015,
+        0.0018
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0018,
+      "totalPickRate": 0.0168
+    },
+    {
+      "heroId": 85,
+      "name": "Undying",
+      "banRate": [
+        0.0071,
+        0.0035,
+        0.015
+      ],
+      "pickRate": [
+        0.0079,
+        0.021,
+        0.0044
+      ],
+      "firstPickRate": 0.0035,
+      "totalBanRate": 0.025599999999999998,
+      "totalPickRate": 0.0333
+    },
+    {
+      "heroId": 86,
+      "name": "Rubick",
+      "banRate": [
+        0.0252,
+        0.0331,
+        0.0106
+      ],
+      "pickRate": [
+        0.0533,
+        0.1297,
+        0.0113
+      ],
+      "firstPickRate": 0.0235,
+      "totalBanRate": 0.0689,
+      "totalPickRate": 0.1943
+    },
+    {
+      "heroId": 87,
+      "name": "Disruptor",
+      "banRate": [
+        0.0069,
+        0.0079,
+        0.0076
+      ],
+      "pickRate": [
+        0.0009,
+        0.0466,
+        0.0053
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0224,
+      "totalPickRate": 0.0528
+    },
+    {
+      "heroId": 88,
+      "name": "Nyx Assassin",
+      "banRate": [
+        0.0149,
+        0.0349,
+        0.0175
+      ],
+      "pickRate": [
+        0.0071,
+        0.0717,
+        0.0115
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0673,
+      "totalPickRate": 0.09029999999999999
+    },
+    {
+      "heroId": 89,
+      "name": "Naga Siren",
+      "banRate": [
+        0.0025,
+        0.0119,
+        0.0382
+      ],
+      "pickRate": [
+        0,
+        0.0062,
+        0.0149
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0526,
+      "totalPickRate": 0.0211
+    },
+    {
+      "heroId": 90,
+      "name": "Keeper of the Light",
+      "banRate": [
+        0.1505,
+        0.0362,
+        0.0412
+      ],
+      "pickRate": [
+        0.0185,
+        0.0341,
+        0.0212
+      ],
+      "firstPickRate": 0.0071,
+      "totalBanRate": 0.2279,
+      "totalPickRate": 0.07379999999999999
+    },
+    {
+      "heroId": 91,
+      "name": "Io",
+      "banRate": [
+        0.1319,
+        0.0252,
+        0.0053
+      ],
+      "pickRate": [
+        0.0141,
+        0.0369,
+        0.014
+      ],
+      "firstPickRate": 0.0106,
+      "totalBanRate": 0.1624,
+      "totalPickRate": 0.065
+    },
+    {
+      "heroId": 92,
+      "name": "Visage",
+      "banRate": [
+        0.0009,
+        0,
+        0.0018
+      ],
+      "pickRate": [
+        0,
+        0.0026,
+        0.0009
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0027,
+      "totalPickRate": 0.0034999999999999996
+    },
+    {
+      "heroId": 93,
+      "name": "Slark",
+      "banRate": [
+        0.1957,
+        0.1027,
+        0.1245
+      ],
+      "pickRate": [
+        0.0516,
+        0.0869,
+        0.034
+      ],
+      "firstPickRate": 0.0185,
+      "totalBanRate": 0.4229,
+      "totalPickRate": 0.17250000000000001
+    },
+    {
+      "heroId": 94,
+      "name": "Medusa",
+      "banRate": [
+        0,
+        0,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.0009,
+        0
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0009,
+      "totalPickRate": 0.0009
+    },
+    {
+      "heroId": 95,
+      "name": "Troll Warlord",
+      "banRate": [
+        0,
+        0,
+        0.0043
+      ],
+      "pickRate": [
+        0,
+        0.0043,
+        0.0018
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0043,
+      "totalPickRate": 0.0060999999999999995
+    },
+    {
+      "heroId": 96,
+      "name": "Centaur Warrunner",
+      "banRate": [
+        0.0026,
+        0.0141,
+        0.052
+      ],
+      "pickRate": [
+        0.0026,
+        0.0387,
+        0.0309
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0687,
+      "totalPickRate": 0.0722
+    },
+    {
+      "heroId": 97,
+      "name": "Magnus",
+      "banRate": [
+        0.0518,
+        0.0025,
+        0.0094
+      ],
+      "pickRate": [
+        0.0075,
+        0.0319,
+        0.0156
+      ],
+      "firstPickRate": 0.005,
+      "totalBanRate": 0.0637,
+      "totalPickRate": 0.05499999999999999
+    },
+    {
+      "heroId": 98,
+      "name": "Timbersaw",
+      "banRate": [
+        0.0876,
+        0.0767,
+        0.1294
+      ],
+      "pickRate": [
+        0.0177,
+        0.0938,
+        0.0524
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.29369999999999996,
+      "totalPickRate": 0.1639
+    },
+    {
+      "heroId": 99,
+      "name": "Bristleback",
+      "banRate": [
+        0.0009,
+        0.0135,
+        0.0062
+      ],
+      "pickRate": [
+        0.0025,
+        0.0213,
+        0.0078
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0206,
+      "totalPickRate": 0.031599999999999996
+    },
+    {
+      "heroId": 100,
+      "name": "Tusk",
+      "banRate": [
+        0.0097,
+        0.0106,
+        0.0062
+      ],
+      "pickRate": [
+        0.0035,
+        0.0563,
+        0.0062
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0265,
+      "totalPickRate": 0.066
+    },
+    {
+      "heroId": 101,
+      "name": "Skywrath Mage",
+      "banRate": [
+        0,
+        0,
+        0.0009
+      ],
+      "pickRate": [
+        0.0018,
+        0.0106,
+        0.0035
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0009,
+      "totalPickRate": 0.0159
+    },
+    {
+      "heroId": 102,
+      "name": "Abaddon",
+      "banRate": [
+        0.06,
+        0.02,
+        0
+      ],
+      "pickRate": [
+        0.015,
+        0.02,
+        0.0084
+      ],
+      "firstPickRate": 0.01,
+      "totalBanRate": 0.08,
+      "totalPickRate": 0.0434
+    },
+    {
+      "heroId": 103,
+      "name": "Elder Titan",
+      "banRate": [
+        0.0009,
+        0,
+        0
+      ],
+      "pickRate": [
+        0,
+        0,
+        0.0034
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0009,
+      "totalPickRate": 0.0034
+    },
+    {
+      "heroId": 104,
+      "name": "Legion Commander",
+      "banRate": [
+        0.0009,
+        0,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.0025,
+        0.0018
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0018,
+      "totalPickRate": 0.0043
+    },
+    {
+      "heroId": 105,
+      "name": "Techies",
+      "banRate": [
+        0.4096,
+        0.0716,
+        0.0035
+      ],
+      "pickRate": [
+        0.1714,
+        0.1279,
+        0.0052
+      ],
+      "firstPickRate": 0.1119,
+      "totalBanRate": 0.4847,
+      "totalPickRate": 0.3045
+    },
+    {
+      "heroId": 106,
+      "name": "Ember Spirit",
+      "banRate": [
+        0.0335,
+        0.0635,
+        0.1459
+      ],
+      "pickRate": [
+        0.0247,
+        0.0961,
+        0.0361
+      ],
+      "firstPickRate": 0.0044,
+      "totalBanRate": 0.2429,
+      "totalPickRate": 0.1569
+    },
+    {
+      "heroId": 107,
+      "name": "Earth Spirit",
+      "banRate": [
+        0.1755,
+        0.0494,
+        0.0633
+      ],
+      "pickRate": [
+        0.0564,
+        0.0825,
+        0.0421
+      ],
+      "firstPickRate": 0.0362,
+      "totalBanRate": 0.2882,
+      "totalPickRate": 0.181
+    },
+    {
+      "heroId": 108,
+      "name": "Underlord",
+      "banRate": [
+        0.0035,
+        0.0044,
+        0.0263
+      ],
+      "pickRate": [
+        0.0009,
+        0.0044,
+        0.0172
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0342,
+      "totalPickRate": 0.0225
+    },
+    {
+      "heroId": 109,
+      "name": "Terrorblade",
+      "banRate": [
+        0.0191,
+        0.0343,
+        0.1363
+      ],
+      "pickRate": [
+        0.0009,
+        0.0795,
+        0.0482
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.1897,
+      "totalPickRate": 0.1286
+    },
+    {
+      "heroId": 110,
+      "name": "Phoenix",
+      "banRate": [
+        0.0171,
+        0.0035,
+        0.0044
+      ],
+      "pickRate": [
+        0.011,
+        0.0222,
+        0.0018
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.025,
+      "totalPickRate": 0.035
+    },
+    {
+      "heroId": 111,
+      "name": "Oracle",
+      "banRate": [
+        0.0035,
+        0.0018,
+        0.0009
+      ],
+      "pickRate": [
+        0,
+        0.0026,
+        0
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0062,
+      "totalPickRate": 0.0026
+    },
+    {
+      "heroId": 112,
+      "name": "Winter Wyvern",
+      "banRate": [
+        0.1041,
+        0.0555,
+        0.0159
+      ],
+      "pickRate": [
+        0.0572,
+        0.1871,
+        0.0071
+      ],
+      "firstPickRate": 0.0291,
+      "totalBanRate": 0.1755,
+      "totalPickRate": 0.2514
+    },
+    {
+      "heroId": 113,
+      "name": "Arc Warden",
+      "banRate": [
+        0.0009,
+        0.0035,
+        0.0044
+      ],
+      "pickRate": [
+        0,
+        0.0026,
+        0.0026
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0088,
+      "totalPickRate": 0.0052
+    },
+    {
+      "heroId": 114,
+      "name": "Monkey King",
+      "banRate": [
+        0.0509,
+        0.0112,
+        0.0229
+      ],
+      "pickRate": [
+        0.005,
+        0.0144,
+        0.0147
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.085,
+      "totalPickRate": 0.0341
+    },
+    {
+      "heroId": 119,
+      "name": "Dark Willow",
+      "banRate": [
+        0.1321,
+        0.1057,
+        0.0182
+      ],
+      "pickRate": [
+        0.1389,
+        0.2972,
+        0.0043
+      ],
+      "firstPickRate": 0.0704,
+      "totalBanRate": 0.256,
+      "totalPickRate": 0.44040000000000007
+    },
+    {
+      "heroId": 120,
+      "name": "Pangolier",
+      "banRate": [
+        0.0533,
+        0.0813,
+        0.1023
+      ],
+      "pickRate": [
+        0.0324,
+        0.1653,
+        0.0602
+      ],
+      "firstPickRate": 0.0071,
+      "totalBanRate": 0.2369,
+      "totalPickRate": 0.25789999999999996
+    },
+    {
+      "heroId": 121,
+      "name": "Grimstroke",
+      "banRate": [
+        0.0124,
+        0.0285,
+        0.0096
+      ],
+      "pickRate": [
+        0.0026,
+        0.0724,
+        0.0094
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.050499999999999996,
+      "totalPickRate": 0.08440000000000002
+    },
+    {
+      "heroId": 123,
+      "name": "Hoodwink",
+      "banRate": [
+        0.1396,
+        0.0649,
+        0.0209
+      ],
+      "pickRate": [
+        0.1054,
+        0.2766,
+        0.0106
+      ],
+      "firstPickRate": 0.0519,
+      "totalBanRate": 0.22540000000000002,
+      "totalPickRate": 0.3926
+    },
+    {
+      "heroId": 126,
+      "name": "Void Spirit",
+      "banRate": [
+        0.0009,
+        0.0034,
+        0.0188
+      ],
+      "pickRate": [
+        0.0025,
+        0.0265,
+        0.0275
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.023100000000000002,
+      "totalPickRate": 0.056499999999999995
+    },
+    {
+      "heroId": 128,
+      "name": "Snapfire",
+      "banRate": [
+        0.0053,
+        0.0062,
+        0.0088
+      ],
+      "pickRate": [
+        0.0018,
+        0.0124,
+        0.0203
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0203,
+      "totalPickRate": 0.034499999999999996
+    },
+    {
+      "heroId": 129,
+      "name": "Mars",
+      "banRate": [
+        0.0009,
+        0.0026,
+        0.0197
+      ],
+      "pickRate": [
+        0,
+        0.0106,
+        0.0241
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0232,
+      "totalPickRate": 0.0347
+    },
+    {
+      "heroId": 131,
+      "name": "Ring Master",
+      "banRate": [
+        0.0122,
+        0.0113,
+        0.0035
+      ],
+      "pickRate": [
+        0.0044,
+        0.0971,
+        0.0078
+      ],
+      "firstPickRate": 0.0009,
+      "totalBanRate": 0.027,
+      "totalPickRate": 0.10930000000000001
+    },
+    {
+      "heroId": 135,
+      "name": "Dawnbreaker",
+      "banRate": [
+        0.043,
+        0.0483,
+        0.0782
+      ],
+      "pickRate": [
+        0.0159,
+        0.0586,
+        0.0238
+      ],
+      "firstPickRate": 0.0053,
+      "totalBanRate": 0.16949999999999998,
+      "totalPickRate": 0.0983
+    },
+    {
+      "heroId": 136,
+      "name": "Marci",
+      "banRate": [
+        0,
+        0,
+        0.0026
+      ],
+      "pickRate": [
+        0.0009,
+        0.0085,
+        0.0035
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0026,
+      "totalPickRate": 0.0129
+    },
+    {
+      "heroId": 137,
+      "name": "Primal Beast",
+      "banRate": [
+        0.0227,
+        0.0052,
+        0.0143
+      ],
+      "pickRate": [
+        0,
+        0.0254,
+        0.024
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0422,
+      "totalPickRate": 0.0494
+    },
+    {
+      "heroId": 138,
+      "name": "Muerta",
+      "banRate": [
+        0.0018,
+        0,
+        0.0035
+      ],
+      "pickRate": [
+        0,
+        0.0018,
+        0.006
+      ],
+      "firstPickRate": 0,
+      "totalBanRate": 0.0053,
+      "totalPickRate": 0.0078
+    },
+    {
+      "heroId": 145,
+      "name": "Kez",
+      "banRate": [
+        0.0328,
+        0.0651,
+        0.0867
+      ],
+      "pickRate": [
+        0.0119,
+        0.1179,
+        0.0522
+      ],
+      "firstPickRate": 0.0034,
+      "totalBanRate": 0.18460000000000001,
+      "totalPickRate": 0.182
+    },
+    {
+      "heroId": 155,
+      "name": "Largo",
+      "banRate": [
+        0.1904,
+        0.0691,
+        0.0576
+      ],
+      "pickRate": [
+        0.0371,
+        0.0802,
+        0.0244
+      ],
+      "firstPickRate": 0.015,
+      "totalBanRate": 0.3171,
+      "totalPickRate": 0.1417
+    }
+  ]
+}

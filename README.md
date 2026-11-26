@@ -14,7 +14,7 @@ Jogo de navegador, gratuito e sem fins comerciais, em que você é o manager de 
 | `src/DotaManager.Api` | REST (`GET /api/meta/heroes`) |
 | `src/DotaManager.Web` | Blazor WebAssembly (Fase 4) |
 | `src/DotaManager.SimRunner` | Harness de calibração (Fase 2) |
-| `src/DotaManager.DataLab` | Ferramenta offline: `sync-meta`, `tier-list` |
+| `src/DotaManager.DataLab` | Ferramenta offline: `sync-meta`, `tier-list`, `real-data`, `verify` |
 | `tests/DotaManager.Tests` | xUnit com respostas gravadas da API |
 
 ## Rodando

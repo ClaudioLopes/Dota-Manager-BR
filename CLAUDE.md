@@ -18,7 +18,11 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
 - dotnet run --project src/DotaManager.SimRunner -- --matches 10000
 - dotnet run --project src/DotaManager.DataLab -- sync-meta   (regera data/seed-meta.json a partir do OpenDota, ~3 min)
 - dotnet run --project src/DotaManager.DataLab -- tier-list
+- dotnet run --project src/DotaManager.DataLab -- real-data [--offline]   (calibration-targets.json, draft-priors-{patch}.json, team-styles.json; ~10 consultas ao explorer)
+- dotnet run --project src/DotaManager.DataLab -- verify --sample 5   (confere o explorer contra GET /matches/{id})
 - dotnet run --project src/DotaManager.Api   (GET /api/meta/heroes)
 
 ## Estado
-- Fase 0 (fundação) e Fase 1 (meta) implementadas. Próxima: Fase 1.5 (DataLab com partidas reais) ou Fase 2 (motor).
+- Fases 0, 1 e 1.5 implementadas. Próxima: Fase 2 (motor), que deve ler data/calibration-targets.json no SimRunner e data/draft-priors-{patch}.json na IA de draft.
+- data/real-matches/ é JSON bruto baixado: fica fora do git (regerar com real-data).
+- Virada com 10k+ atrás aos 20 min quase não existe no cenário real (~1%); para calibrar o teto de NW use ComebackRate5kAt20.

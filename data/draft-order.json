@@ -1,7 +1,7 @@
 {
   "mode": "CaptainsMode",
   "patch": "7.42",
-  "notes": "A = time do first pick, B = second pick. Fases de ban 1 e 3 confirmadas no 7.40; os picks e a fase 2 vêm do 7.34 e precisam ser conferidos na Liquipedia (DESIGN.md 6.1).",
+  "notes": "A = time do first pick, B = second pick. Sequência inteira confirmada em 26/11/2026 pelo DataLab: 989 de 989 drafts reais (7.41 e 7.42, ligas premium/professional) seguem exatamente esta ordem (DESIGN.md 6.1). Se um patch mudar o Captain's Mode, o real-data mostra a queda no campo DraftOrderAgreement.",
   "steps": [
     { "phase": 1, "team": "A", "action": "ban" },
     { "phase": 1, "team": "A", "action": "ban" },

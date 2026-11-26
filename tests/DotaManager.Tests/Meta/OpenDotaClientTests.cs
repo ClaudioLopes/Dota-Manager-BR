@@ -70,6 +70,32 @@ public class OpenDotaClientTests
     }
 
     [Fact]
+    public async Task PicksBans_DivideEmLotesDe250Partidas()
+    {
+        var (client, handler) = Create(_ => """{"rows":[{"match_id":1,"ord":0,"is_pick":false,"team":0,"hero_id":5}],"err":null}""");
+        var rows = await client.GetPicksBansAsync(Enumerable.Range(1, 300).Select(i => (long)i).ToList());
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal(2, rows.Count);
+        Assert.Contains("FROM picks_bans", Uri.UnescapeDataString(handler.Requests[0].Query));
+    }
+
+    [Fact]
+    public async Task PartidasReais_PaginaAteOMaximo()
+    {
+        var page = 0;
+        var (client, handler) = Create(_ =>
+        {
+            page++;
+            var ids = Enumerable.Range(0, page == 1 ? 500 : 10).Select(i => $$"""{"match_id":{{10_000 - page * 1000 - i}},"duration":2000}""");
+            return $$"""{"rows":[{{string.Join(",", ids)}}],"err":null}""";
+        });
+        var rows = await client.GetRealMatchesAsync("7.41", maxMatches: 1000);
+        Assert.Equal(510, rows.Count);
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Contains("match_id < 8501", Uri.UnescapeDataString(handler.Requests[1].Query));
+    }
+
+    [Fact]
     public async Task ApiKey_VaiNaQueryString()
     {
         var (client, handler) = Create(_ => "[]", apiKey: "abc");

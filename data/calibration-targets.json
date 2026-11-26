@@ -1,0 +1,73 @@
+{
+  "generatedAt": "2026-11-26T20:36:11.5559167+00:00",
+  "patches": [
+    "7.42",
+    "7.41"
+  ],
+  "matchCount": 1094,
+  "durationMin": {
+    "mean": 40.595,
+    "stdDev": 12.045,
+    "p10": 27.55,
+    "p90": 56.318,
+    "sample": 1094,
+    "tolerance": 2
+  },
+  "killsPerMatch": {
+    "mean": 56.925,
+    "stdDev": 16.957,
+    "p10": 37,
+    "p90": 80,
+    "sample": 1094,
+    "tolerance": 4
+  },
+  "gold10": {
+    "mean": 267.92,
+    "stdDev": 2553.228,
+    "p10": -2759.6,
+    "p90": 3278.4,
+    "sample": 1089,
+    "tolerance": 300
+  },
+  "absGold10": {
+    "mean": 1911.839,
+    "stdDev": 1712.406,
+    "p10": 296.6,
+    "p90": 3847.8,
+    "sample": 1089,
+    "tolerance": 400
+  },
+  "comebackRate10kAt20": {
+    "value": 0.0072,
+    "sample": 138,
+    "tolerance": 0.03
+  },
+  "comebackRate5kAt20": {
+    "value": 0.0685,
+    "sample": 467,
+    "tolerance": 0.04
+  },
+  "firstPickWinrate": {
+    "value": 0.545,
+    "sample": 989,
+    "tolerance": 0.04
+  },
+  "firstRoshanMin": {
+    "mean": 25.474,
+    "stdDev": 4.446,
+    "p10": 19.583,
+    "p90": 31.495,
+    "sample": 984,
+    "tolerance": 2
+  },
+  "under25MinRate": {
+    "value": 0.0695,
+    "sample": 1094,
+    "tolerance": 0.04
+  },
+  "radiantWinrate": {
+    "value": 0.5174,
+    "sample": 1094,
+    "tolerance": 0.04
+  }
+}

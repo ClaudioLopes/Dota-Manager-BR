@@ -487,3 +487,6 @@ $RECYCLE.BIN/
 *.db-wal
 names-override.json
 
+data/real-matches/
+# A regra *.meta acima casa com a pasta DotaManager.Meta (git no Windows ignora maiúsculas)
+!/src/DotaManager.Meta/

@@ -1,0 +1,31 @@
+{
+  "mode": "CaptainsMode",
+  "patch": "7.42",
+  "notes": "A = time do first pick, B = second pick. Fases de ban 1 e 3 confirmadas no 7.40; os picks e a fase 2 vêm do 7.34 e precisam ser conferidos na Liquipedia (DESIGN.md 6.1).",
+  "steps": [
+    { "phase": 1, "team": "A", "action": "ban" },
+    { "phase": 1, "team": "A", "action": "ban" },
+    { "phase": 1, "team": "B", "action": "ban" },
+    { "phase": 1, "team": "B", "action": "ban" },
+    { "phase": 1, "team": "A", "action": "ban" },
+    { "phase": 1, "team": "B", "action": "ban" },
+    { "phase": 1, "team": "B", "action": "ban" },
+    { "phase": 1, "team": "A", "action": "pick" },
+    { "phase": 1, "team": "B", "action": "pick" },
+    { "phase": 2, "team": "A", "action": "ban" },
+    { "phase": 2, "team": "A", "action": "ban" },
+    { "phase": 2, "team": "B", "action": "ban" },
+    { "phase": 2, "team": "B", "action": "pick" },
+    { "phase": 2, "team": "A", "action": "pick" },
+    { "phase": 2, "team": "A", "action": "pick" },
+    { "phase": 2, "team": "B", "action": "pick" },
+    { "phase": 2, "team": "B", "action": "pick" },
+    { "phase": 2, "team": "A", "action": "pick" },
+    { "phase": 3, "team": "A", "action": "ban" },
+    { "phase": 3, "team": "B", "action": "ban" },
+    { "phase": 3, "team": "A", "action": "ban" },
+    { "phase": 3, "team": "B", "action": "ban" },
+    { "phase": 3, "team": "A", "action": "pick" },
+    { "phase": 3, "team": "B", "action": "pick" }
+  ]
+}

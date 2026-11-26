@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DotaManager.Api/DotaManager.Api.csproj" />
+    <Project Path="src/DotaManager.Application/DotaManager.Application.csproj" />
+    <Project Path="src/DotaManager.DataLab/DotaManager.DataLab.csproj" />
+    <Project Path="src/DotaManager.Domain/DotaManager.Domain.csproj" />
+    <Project Path="src/DotaManager.Infrastructure/DotaManager.Infrastructure.csproj" />
+    <Project Path="src/DotaManager.Meta/DotaManager.Meta.csproj" />
+    <Project Path="src/DotaManager.SimRunner/DotaManager.SimRunner.csproj" />
+    <Project Path="src/DotaManager.Simulation/DotaManager.Simulation.csproj" />
+    <Project Path="src/DotaManager.Web/DotaManager.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DotaManager.Tests/DotaManager.Tests.csproj" />
+  </Folder>
+</Solution>

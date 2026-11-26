@@ -1,0 +1,456 @@
+﻿{
+    "err":  null,
+    "rows":  [
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  0,
+                     "hero_id":  145,
+                     "gold_per_min":  490,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  1,
+                     "hero_id":  16,
+                     "gold_per_min":  570,
+                     "lane_role":  2,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  2,
+                     "hero_id":  119,
+                     "gold_per_min":  230,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  3,
+                     "hero_id":  110,
+                     "gold_per_min":  374,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  4,
+                     "hero_id":  69,
+                     "gold_per_min":  476,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  128,
+                     "hero_id":  21,
+                     "gold_per_min":  675,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  129,
+                     "hero_id":  7,
+                     "gold_per_min":  695,
+                     "lane_role":  2,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  130,
+                     "hero_id":  59,
+                     "gold_per_min":  671,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  131,
+                     "hero_id":  105,
+                     "gold_per_min":  419,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106504478,
+                     "player_slot":  132,
+                     "hero_id":  62,
+                     "gold_per_min":  324,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2676
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  0,
+                     "hero_id":  81,
+                     "gold_per_min":  664,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  1,
+                     "hero_id":  38,
+                     "gold_per_min":  624,
+                     "lane_role":  2,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  2,
+                     "hero_id":  98,
+                     "gold_per_min":  759,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  3,
+                     "hero_id":  37,
+                     "gold_per_min":  279,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  4,
+                     "hero_id":  86,
+                     "gold_per_min":  344,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  128,
+                     "hero_id":  44,
+                     "gold_per_min":  564,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  129,
+                     "hero_id":  7,
+                     "gold_per_min":  545,
+                     "lane_role":  2,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  130,
+                     "hero_id":  79,
+                     "gold_per_min":  237,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  131,
+                     "hero_id":  121,
+                     "gold_per_min":  202,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106419982,
+                     "player_slot":  132,
+                     "hero_id":  102,
+                     "gold_per_min":  426,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1946
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  0,
+                     "hero_id":  50,
+                     "gold_per_min":  275,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  1,
+                     "hero_id":  74,
+                     "gold_per_min":  548,
+                     "lane_role":  2,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  2,
+                     "hero_id":  102,
+                     "gold_per_min":  635,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  3,
+                     "hero_id":  95,
+                     "gold_per_min":  656,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  4,
+                     "hero_id":  88,
+                     "gold_per_min":  335,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  128,
+                     "hero_id":  21,
+                     "gold_per_min":  354,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  129,
+                     "hero_id":  155,
+                     "gold_per_min":  458,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  130,
+                     "hero_id":  30,
+                     "gold_per_min":  352,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  131,
+                     "hero_id":  106,
+                     "gold_per_min":  575,
+                     "lane_role":  2,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106386404,
+                     "player_slot":  132,
+                     "hero_id":  18,
+                     "gold_per_min":  840,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2961
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  0,
+                     "hero_id":  38,
+                     "gold_per_min":  542,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  1,
+                     "hero_id":  65,
+                     "gold_per_min":  349,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  2,
+                     "hero_id":  131,
+                     "gold_per_min":  246,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  3,
+                     "hero_id":  16,
+                     "gold_per_min":  577,
+                     "lane_role":  2,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  4,
+                     "hero_id":  145,
+                     "gold_per_min":  660,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  128,
+                     "hero_id":  30,
+                     "gold_per_min":  357,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  129,
+                     "hero_id":  7,
+                     "gold_per_min":  761,
+                     "lane_role":  2,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  130,
+                     "hero_id":  155,
+                     "gold_per_min":  575,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  131,
+                     "hero_id":  21,
+                     "gold_per_min":  370,
+                     "lane_role":  3,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106299101,
+                     "player_slot":  132,
+                     "hero_id":  99,
+                     "gold_per_min":  712,
+                     "lane_role":  1,
+                     "radiant_win":  false,
+                     "duration":  2526
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  0,
+                     "hero_id":  68,
+                     "gold_per_min":  297,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  1,
+                     "hero_id":  17,
+                     "gold_per_min":  596,
+                     "lane_role":  2,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  2,
+                     "hero_id":  14,
+                     "gold_per_min":  292,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  3,
+                     "hero_id":  16,
+                     "gold_per_min":  601,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  4,
+                     "hero_id":  81,
+                     "gold_per_min":  663,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  128,
+                     "hero_id":  30,
+                     "gold_per_min":  165,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  129,
+                     "hero_id":  18,
+                     "gold_per_min":  616,
+                     "lane_role":  1,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  130,
+                     "hero_id":  76,
+                     "gold_per_min":  429,
+                     "lane_role":  2,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  131,
+                     "hero_id":  97,
+                     "gold_per_min":  384,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 },
+                 {
+                     "match_id":  9106247229,
+                     "player_slot":  132,
+                     "hero_id":  21,
+                     "gold_per_min":  223,
+                     "lane_role":  3,
+                     "radiant_win":  true,
+                     "duration":  1889
+                 }
+             ],
+    "rowCount":  50
+}

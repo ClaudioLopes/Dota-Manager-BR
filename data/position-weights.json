@@ -1,0 +1,10 @@
+{
+  "notes": "Pesos do overall por posição (DESIGN.md 4.1). Chutes iniciais: ajustar depois da Fase 2 com o SimRunner. Cada posição soma 1.",
+  "positions": {
+    "1": { "lastHit": 0.20, "mechanics": 0.18, "positioning": 0.15, "reaction": 0.07, "laning": 0.12, "mapReading": 0.06, "decisionMaking": 0.08, "draftIq": 0.00, "communication": 0.03, "leadership": 0.00, "composure": 0.06, "consistency": 0.05 },
+    "2": { "lastHit": 0.14, "mechanics": 0.20, "positioning": 0.10, "reaction": 0.08, "laning": 0.16, "mapReading": 0.10, "decisionMaking": 0.08, "draftIq": 0.00, "communication": 0.03, "leadership": 0.00, "composure": 0.06, "consistency": 0.05 },
+    "3": { "lastHit": 0.06, "mechanics": 0.12, "positioning": 0.12, "reaction": 0.06, "laning": 0.14, "mapReading": 0.10, "decisionMaking": 0.15, "draftIq": 0.00, "communication": 0.12, "leadership": 0.00, "composure": 0.07, "consistency": 0.06 },
+    "4": { "lastHit": 0.02, "mechanics": 0.10, "positioning": 0.10, "reaction": 0.14, "laning": 0.08, "mapReading": 0.18, "decisionMaking": 0.12, "draftIq": 0.00, "communication": 0.14, "leadership": 0.00, "composure": 0.06, "consistency": 0.06 },
+    "5": { "lastHit": 0.02, "mechanics": 0.08, "positioning": 0.14, "reaction": 0.16, "laning": 0.08, "mapReading": 0.18, "decisionMaking": 0.10, "draftIq": 0.00, "communication": 0.16, "leadership": 0.00, "composure": 0.04, "consistency": 0.04 }
+  }
+}

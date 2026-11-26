@@ -1,0 +1,28 @@
+# Dota Manager
+
+Jogo de navegador, gratuito e sem fins comerciais, em que você é o manager de uma organização de Dota 2. Heróis e meta reais (OpenDota); jogadores, times e torneios fictícios. Especificação: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Estrutura
+
+| Projeto | Papel |
+| --- | --- |
+| `src/DotaManager.Domain` | Entidades e regras puras (MetaSnapshot, HeroMeta, HeroPair) |
+| `src/DotaManager.Simulation` | Motor, draft AI e treino (Fase 2). Sem I/O; RNG com seed (`IRandomSource`) |
+| `src/DotaManager.Meta` | Cliente OpenDota e cálculo do snapshot (HeroPower, tiers, counters, sinergia, posições, curvas) |
+| `src/DotaManager.Application` | Casos de uso e portas (`IMetaSnapshotStore`) |
+| `src/DotaManager.Infrastructure` | EF Core + SQLite, `MetaSyncJob` (diário 05:00 UTC), carga do seed |
+| `src/DotaManager.Api` | REST (`GET /api/meta/heroes`) |
+| `src/DotaManager.Web` | Blazor WebAssembly (Fase 4) |
+| `src/DotaManager.SimRunner` | Harness de calibração (Fase 2) |
+| `src/DotaManager.DataLab` | Ferramenta offline: `sync-meta`, `tier-list` |
+| `tests/DotaManager.Tests` | xUnit com respostas gravadas da API |
+
+## Rodando
+
+```powershell
+dotnet test
+dotnet run --project src/DotaManager.DataLab -- tier-list
+dotnet run --project src/DotaManager.Api
+```
+
+`data/seed-meta.json` é o snapshot offline: o jogo e os testes rodam sem rede. Para regerar: `dotnet run --project src/DotaManager.DataLab -- sync-meta` (opcional: variável `OPENDOTA_API_KEY`).

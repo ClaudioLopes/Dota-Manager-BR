@@ -13,6 +13,8 @@ public interface IOpenDotaClient
     /// <summary>Picks e bans das partidas dadas, ordenados por partida e ord.</summary>
     Task<IReadOnlyList<PickBanRow>> GetPicksBansAsync(IReadOnlyList<long> matchIds, CancellationToken ct = default);
     Task<MatchDetailDto> GetMatchAsync(long matchId, CancellationToken ct = default);
+    /// <summary>Nicks de jogadores profissionais (GET /proPlayers), só para rejeitar coincidências na geração.</summary>
+    Task<IReadOnlyList<string>> GetProPlayerNamesAsync(CancellationToken ct = default);
 }
 
 public sealed class OpenDotaOptions

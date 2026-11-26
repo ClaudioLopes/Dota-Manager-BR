@@ -1,3 +1,4 @@
+using DotaManager.Domain.Draft;
 using DotaManager.Domain.Calibration;
 using DotaManager.Domain.Meta;
 using DotaManager.Meta.Calculation;

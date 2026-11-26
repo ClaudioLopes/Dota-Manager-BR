@@ -112,6 +112,19 @@ public sealed class OpenDotaClient(HttpClient http, IOptions<OpenDotaOptions> op
     public async Task<MatchDetailDto> GetMatchAsync(long matchId, CancellationToken ct = default) =>
         await GetAsync<MatchDetailDto>($"matches/{matchId.ToString(CultureInfo.InvariantCulture)}", ct);
 
+    public async Task<IReadOnlyList<string>> GetProPlayerNamesAsync(CancellationToken ct = default)
+    {
+        var rows = await GetAsync<List<ProPlayerDto>>("proPlayers", ct);
+        return rows.SelectMany(r => new[] { r.Name, r.PersonaName })
+            .Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => n!).Distinct().ToList();
+    }
+
+    private sealed record ProPlayerDto
+    {
+        [System.Text.Json.Serialization.JsonPropertyName("name")] public string? Name { get; init; }
+        [System.Text.Json.Serialization.JsonPropertyName("personaname")] public string? PersonaName { get; init; }
+    }
+
     private async Task<List<T>> ExplorerAsync<T>(string sql, CancellationToken ct)
     {
         var res = await GetAsync<ExplorerResponse<T>>("explorer?sql=" + Uri.EscapeDataString(sql), ct);

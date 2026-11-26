@@ -39,6 +39,7 @@ return command switch
     "tier-list" => await TierList(),
     "real-data" => await RealData(),
     "verify" => await Verify(),
+    "reserved-nicks" => await ReservedNicks(),
     _ => Help(),
 };
 
@@ -135,6 +136,17 @@ async Task<int> Verify()
     var lines = await services.GetRequiredService<RealDataService>().VerifyAsync(sample, raw.PicksBans);
     foreach (var line in lines) Console.WriteLine(line);
     return lines.All(l => l.EndsWith("OK")) ? 0 : 2;
+}
+
+// Seção 4.4: o gerador rejeita nicks iguais aos de pros reais. Só o hash vai para o repositório.
+async Task<int> ReservedNicks()
+{
+    using var services = Services();
+    var names = await services.GetRequiredService<DotaManager.Meta.OpenDota.IOpenDotaClient>().GetProPlayerNamesAsync();
+    var hashes = names.Select(DotaManager.Simulation.Players.PlayerGenerator.NickHash).Distinct().OrderBy(h => h).ToList();
+    await RealDataFiles.SaveAsync(hashes, Path.Combine(dataDir, "reserved-nicks.json"));
+    Console.WriteLine($"Gravado reserved-nicks.json: {hashes.Count} hashes de {names.Count} nicks de pros");
+    return 0;
 }
 
 static void PrintTiers(MetaSnapshot snapshot)

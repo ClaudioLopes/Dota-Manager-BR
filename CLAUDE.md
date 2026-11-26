@@ -15,14 +15,23 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
 ## Comandos
 - dotnet build
 - dotnet test
-- dotnet run --project src/DotaManager.SimRunner -- --matches 10000
+- dotnet run --project src/DotaManager.SimRunner -c Release -- --matches 10000   (cenários 7.8 + metas reais + backtest; sai com 1 se algo falhar)
+- SimRunner: --only scenarios|targets|backtest, --set match.k=45 (muda uma constante só na execução), --save-balance (grava o balance com os --set), --sample 20 --out samples.md (partidas narradas para leitura)
 - dotnet run --project src/DotaManager.DataLab -- sync-meta   (regera data/seed-meta.json a partir do OpenDota, ~3 min)
 - dotnet run --project src/DotaManager.DataLab -- tier-list
 - dotnet run --project src/DotaManager.DataLab -- real-data [--offline]   (calibration-targets.json, draft-priors-{patch}.json, team-styles.json; ~10 consultas ao explorer)
 - dotnet run --project src/DotaManager.DataLab -- verify --sample 5   (confere o explorer contra GET /matches/{id})
+- dotnet run --project src/DotaManager.DataLab -- reserved-nicks   (hashes dos nicks de pros reais em data/reserved-nicks.json; o gerador evita esses nicks)
 - dotnet run --project src/DotaManager.Api   (GET /api/meta/heroes)
 
 ## Estado
-- Fases 0, 1 e 1.5 implementadas. Próxima: Fase 2 (motor), que deve ler data/calibration-targets.json no SimRunner e data/draft-priors-{patch}.json na IA de draft.
+- Fases 0, 1, 1.5 e 2 implementadas. Próxima: Fase 3 (carreira).
+- Constantes do motor e do draft: data/balance.json (calibrado). Os padrões no código (BalanceConfig) são os do DESIGN.md; o arquivo é a fonte de verdade.
+- Desvios do DESIGN.md decididos na calibração (todos controlados pelo balance.json):
+  - HeroPowerWeight: só parte da força do herói entra no rating; com a fórmula pura, um herói tier S valia mais que +5 de atributo.
+  - Vantagem de NW entra como termo próprio em logit (NetWorthLogitPer1000), não multiplicando a força: assim k controla "quem joga melhor" e o NW controla as viradas, separadamente.
+  - k bem maior que 6, e ganho por lane maior que ±1.500 (as metas reais de ouro aos 10 min pedem isso).
+- Counters e sinergias usam como força esperada o winrate do próprio conjunto de dados (matchups ou partidas do explorer), não o WR pro do patch: senão herói forte hoje ficava com counter negativo contra todos.
+- Narração tem RNG próprio: ligar/desligar a narração não muda o resultado (há teste para isso).
 - data/real-matches/ é JSON bruto baixado: fica fora do git (regerar com real-data).
 - Virada com 10k+ atrás aos 20 min quase não existe no cenário real (~1%); para calibrar o teto de NW use ComebackRate5kAt20.

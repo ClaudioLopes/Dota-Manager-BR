@@ -28,13 +28,23 @@ public static class PairCalculator
         IReadOnlyDictionary<int, IReadOnlyList<HeroMatchupDto>> matchups,
         IReadOnlyDictionary<int, double> wrPro)
     {
+        // A força esperada sai do mesmo conjunto de dados dos matchups. O /matchups cobre um período maior
+        // que o patch: usar o WR pro atual contaria a força do herói duas vezes (herói forte hoje ficaria
+        // com counter negativo contra todo mundo).
+        var baseline = new Dictionary<int, double>();
+        foreach (var (hero, list) in matchups)
+            baseline[hero] = MetaMath.Smoothed(list.Sum(m => m.Wins), list.Sum(m => m.GamesPlayed), 20, 40);
+        double Wr(int hero) => baseline.TryGetValue(hero, out var b) ? b : wrPro.GetValueOrDefault(hero, 0.5);
+
         var result = new Dictionary<(int, int), double>();
         foreach (var (heroA, list) in matchups)
         {
-            if (!wrPro.TryGetValue(heroA, out var wrA)) continue;
+            if (!wrPro.ContainsKey(heroA)) continue;
+            var wrA = Wr(heroA);
             foreach (var m in list)
             {
-                if (!wrPro.TryGetValue(m.HeroId, out var wrB)) continue;
+                if (!wrPro.ContainsKey(m.HeroId)) continue;
+                var wrB = Wr(m.HeroId);
                 var c = Counter(m.Wins, m.GamesPlayed, wrA, wrB);
                 if (Math.Abs(c) >= StoreThreshold) result[(heroA, m.HeroId)] = c;
             }
@@ -48,9 +58,15 @@ public static class PairCalculator
         IReadOnlyDictionary<int, double> wrPro)
     {
         var counts = new Dictionary<(int, int), (int Wins, int Games)>();
+        var single = new Dictionary<int, (int Wins, int Games)>();
         foreach (var team in ProMatchAnalyzer.Teams(rows))
         {
             var heroes = team.Players.Select(p => p.HeroId).OrderBy(h => h).ToArray();
+            foreach (var h in heroes)
+            {
+                single.TryGetValue(h, out var s);
+                single[h] = (s.Wins + (team.Won ? 1 : 0), s.Games + 1);
+            }
             for (var i = 0; i < heroes.Length; i++)
             for (var j = i + 1; j < heroes.Length; j++)
             {
@@ -60,11 +76,13 @@ public static class PairCalculator
             }
         }
 
+        // Mesma lógica dos counters: força esperada medida nas mesmas partidas.
+        double Wr(int h) => single.TryGetValue(h, out var s) ? MetaMath.Smoothed(s.Wins, s.Games, 20, 40) : wrPro.GetValueOrDefault(h, 0.5);
         var result = new Dictionary<(int, int), double>();
         foreach (var ((a, b), (wins, games)) in counts)
         {
-            if (!wrPro.TryGetValue(a, out var wrA) || !wrPro.TryGetValue(b, out var wrB)) continue;
-            var s = Synergy(wins, games, wrA, wrB);
+            if (!wrPro.ContainsKey(a) || !wrPro.ContainsKey(b)) continue;
+            var s = Synergy(wins, games, Wr(a), Wr(b));
             if (Math.Abs(s) >= StoreThreshold) result[(a, b)] = s;
         }
         return result;

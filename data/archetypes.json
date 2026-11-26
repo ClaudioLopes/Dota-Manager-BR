@@ -1,0 +1,77 @@
+{
+  "notes": "Arquétipos de geração (DESIGN.md 4.4). Inspirados em estilos do cenário, nunca numa pessoa específica. Faixas em escala 1–20; 'default' vale para atributos não listados.",
+  "archetypes": [
+    {
+      "id": "carry-farmador", "name": "Carry farmador", "positions": [1], "weight": 1,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "lastHit": { "min": 13, "max": 18 }, "positioning": { "min": 11, "max": 16 }, "decisionMaking": { "min": 9, "max": 14 }, "leadership": { "min": 3, "max": 9 } },
+      "preferredRoles": ["Carry"], "curvePreference": "late",
+      "traits": { "Profissional": 2, "Teimoso": 1, "EgoAlto": 1 }
+    },
+    {
+      "id": "carry-agressivo", "name": "Carry agressivo", "positions": [1], "weight": 1,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "mechanics": { "min": 13, "max": 18 }, "laning": { "min": 12, "max": 17 }, "positioning": { "min": 7, "max": 12 }, "leadership": { "min": 3, "max": 9 } },
+      "preferredRoles": ["Carry", "Nuker"], "curvePreference": "early",
+      "traits": { "EgoAlto": 2, "Tilter": 1, "Versatil": 1 }
+    },
+    {
+      "id": "mid-playmaker", "name": "Mid playmaker", "positions": [2], "weight": 1,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "mechanics": { "min": 13, "max": 18 }, "mapReading": { "min": 12, "max": 17 }, "decisionMaking": { "min": 10, "max": 15 } },
+      "preferredRoles": ["Nuker", "Escape", "Initiator"], "curvePreference": "early",
+      "traits": { "EgoAlto": 1, "Versatil": 2, "LiderNato": 1 }
+    },
+    {
+      "id": "mid-tanque", "name": "Mid tanque de lane", "positions": [2], "weight": 1,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "laning": { "min": 13, "max": 18 }, "lastHit": { "min": 12, "max": 17 }, "mapReading": { "min": 7, "max": 12 } },
+      "preferredRoles": ["Carry", "Durable", "Pusher"], "curvePreference": "",
+      "traits": { "Profissional": 2, "Teimoso": 1 }
+    },
+    {
+      "id": "offlaner-iniciador", "name": "Offlaner iniciador", "positions": [3], "weight": 1.5,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "decisionMaking": { "min": 12, "max": 17 }, "communication": { "min": 12, "max": 17 }, "positioning": { "min": 10, "max": 15 } },
+      "preferredRoles": ["Initiator", "Durable"], "curvePreference": "",
+      "traits": { "LiderNato": 1, "Profissional": 1, "Mentor": 1 }
+    },
+    {
+      "id": "suporte-roamer", "name": "Suporte roamer", "positions": [4], "weight": 1.2,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "mapReading": { "min": 13, "max": 18 }, "reaction": { "min": 12, "max": 17 }, "lastHit": { "min": 3, "max": 8 } },
+      "preferredRoles": ["Initiator", "Disabler", "Nuker"], "curvePreference": "early",
+      "traits": { "Versatil": 2, "Mercenario": 1 }
+    },
+    {
+      "id": "suporte-save", "name": "Suporte de save", "positions": [5], "weight": 1.2,
+      "default": { "min": 8, "max": 13 },
+      "attributes": { "reaction": { "min": 13, "max": 18 }, "positioning": { "min": 12, "max": 17 }, "lastHit": { "min": 3, "max": 8 } },
+      "preferredRoles": ["Support", "Disabler"], "curvePreference": "",
+      "traits": { "Profissional": 1, "Mentor": 1, "LiderNato": 1 }
+    },
+    {
+      "id": "capitao-cerebral", "name": "Capitão cerebral", "positions": [4, 5], "weight": 0.8,
+      "default": { "min": 8, "max": 12 },
+      "attributes": { "draftIq": { "min": 15, "max": 20 }, "leadership": { "min": 15, "max": 20 }, "communication": { "min": 13, "max": 18 }, "mechanics": { "min": 8, "max": 11 }, "lastHit": { "min": 3, "max": 8 } },
+      "preferredRoles": ["Support", "Disabler"], "curvePreference": "", "ageMin": 22, "ageMax": 30,
+      "traits": { "LiderNato": 3, "Mentor": 2, "Teimoso": 1 }
+    },
+    {
+      "id": "prodigio", "name": "Prodígio", "positions": [], "weight": 0.6,
+      "default": { "min": 8, "max": 12 }, "ageMin": 16, "ageMax": 18,
+      "potential": { "min": 16, "max": 20 },
+      "attributes": { "composure": { "min": 5, "max": 10 }, "leadership": { "min": 2, "max": 7 } },
+      "preferredRoles": [], "curvePreference": "",
+      "traits": { "Versatil": 2, "EgoAlto": 1, "Tilter": 1 }
+    },
+    {
+      "id": "veterano", "name": "Veterano", "positions": [], "weight": 0.6,
+      "default": { "min": 9, "max": 14 }, "ageMin": 27, "ageMax": 32,
+      "potential": { "min": 10, "max": 15 },
+      "attributes": { "decisionMaking": { "min": 14, "max": 19 }, "composure": { "min": 14, "max": 19 }, "mechanics": { "min": 8, "max": 12 }, "reaction": { "min": 7, "max": 11 } },
+      "preferredRoles": [], "curvePreference": "",
+      "traits": { "Mentor": 2, "Profissional": 1, "LiderNato": 1 }
+    }
+  ]
+}

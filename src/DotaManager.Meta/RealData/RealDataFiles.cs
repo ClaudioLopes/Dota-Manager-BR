@@ -1,3 +1,4 @@
+using DotaManager.Domain.Draft;
 using System.Text.Json;
 using DotaManager.Meta.OpenDota;
 

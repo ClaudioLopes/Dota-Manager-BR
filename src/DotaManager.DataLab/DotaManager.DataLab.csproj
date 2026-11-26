@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DotaManager.Meta\DotaManager.Meta.csproj" />
     <ProjectReference Include="..\DotaManager.Infrastructure\DotaManager.Infrastructure.csproj" />
+    <ProjectReference Include="..\DotaManager.Simulation\DotaManager.Simulation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

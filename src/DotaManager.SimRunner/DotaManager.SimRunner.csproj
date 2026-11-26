@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DotaManager.Simulation\DotaManager.Simulation.csproj" />
+    <ProjectReference Include="..\DotaManager.Meta\DotaManager.Meta.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

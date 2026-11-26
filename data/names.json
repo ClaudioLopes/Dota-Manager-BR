@@ -1,0 +1,38 @@
+{
+  "notes": "Nomes fictícios para geração (DESIGN.md 4.4). Nicks saem de combinações; o gerador rejeita qualquer nick cujo hash esteja em reserved-nicks.json (nicks de pros reais).",
+  "nickWords": ["Vortek", "kaizo", "Mirrow", "Lumen", "Grav", "Sable", "Torvi", "Nyxa", "Quill", "Rivet", "Ember", "Halcyo", "Fenn", "Orbit", "Krell", "Vesper", "Zeph", "Talon", "Brisk", "Cobalt", "Onyx", "Pyra", "Sirk", "Drift", "Mako", "Ravel", "Tundra", "Wisp", "Yarrow", "Glint", "Fable", "Corvo", "Lynxo", "Strat", "Nemo", "Juno", "Vex", "Kite", "Ashen", "Morrow"],
+  "nickPrefixes": ["", "", "", "", "x", "Mr", "lil", "the", "Dr", "Ko", "Za", "Ve"],
+  "nickSuffixes": ["", "", "", "", "", "x", "o", "y", "ix", "us", "er", "21", "7", "zz", "on", "ka"],
+  "regions": {
+    "WEU": {
+      "nationalities": ["Alemanha", "França", "Espanha", "Suécia", "Dinamarca", "Polônia", "Reino Unido", "Itália"],
+      "firstNames": ["Lukas", "Mathis", "Javier", "Erik", "Mads", "Tomasz", "Oliver", "Matteo", "Jonas", "Hugo", "Felix", "Nils", "Adrian", "Emil", "Luca"],
+      "lastNames": ["Becker", "Moreau", "Navarro", "Lindqvist", "Sorensen", "Kowal", "Hughes", "Bianchi", "Kraus", "Dubois", "Varga", "Holm", "Jensen", "Ricci", "Wagner"]
+    },
+    "EEU": {
+      "nationalities": ["Rússia", "Ucrânia", "Belarus", "Cazaquistão", "Bulgária", "Romênia"],
+      "firstNames": ["Artem", "Dmitri", "Ilya", "Oleg", "Bogdan", "Kirill", "Nikita", "Yaroslav", "Timur", "Pavel", "Stefan", "Andrei", "Maksim", "Roman", "Viktor"],
+      "lastNames": ["Volkov", "Petrenko", "Sokolov", "Kuznetsov", "Melnyk", "Orlov", "Ivanescu", "Dimitrov", "Lebedev", "Morozov", "Popescu", "Zaitsev", "Bondar", "Kovalenko", "Smirnov"]
+    },
+    "CN": {
+      "nationalities": ["China"],
+      "firstNames": ["Hao", "Jun", "Wei", "Lei", "Yu", "Chen", "Bo", "Peng", "Rui", "Tao", "Xin", "Kai", "Ming", "Zhen", "Long"],
+      "lastNames": ["Wang", "Li", "Zhang", "Liu", "Chen", "Yang", "Huang", "Zhao", "Wu", "Zhou", "Xu", "Sun", "Ma", "Hu", "Guo"]
+    },
+    "SEA": {
+      "nationalities": ["Filipinas", "Malásia", "Indonésia", "Tailândia", "Vietnã", "Singapura"],
+      "firstNames": ["Mark", "Aiman", "Rizky", "Nattapong", "Minh", "Joshua", "Kenneth", "Hafiz", "Bayu", "Somchai", "Duc", "Jerome", "Ivan", "Arif", "Tuan"],
+      "lastNames": ["Santos", "Rahman", "Pratama", "Srisuk", "Nguyen", "Tan", "Reyes", "Ismail", "Wijaya", "Chaiyaporn", "Tran", "Lim", "Garcia", "Hassan", "Pham"]
+    },
+    "NA": {
+      "nationalities": ["Estados Unidos", "Canadá", "México"],
+      "firstNames": ["Tyler", "Jordan", "Ethan", "Marcus", "Diego", "Austin", "Kevin", "Nathan", "Ryan", "Carlos", "Brandon", "Isaac", "Logan", "Dylan", "Mateo"],
+      "lastNames": ["Carter", "Brooks", "Hayes", "Ramirez", "Bennett", "Coleman", "Foster", "Morales", "Price", "Sullivan", "Tremblay", "Ortega", "Wallace", "Reid", "Flores"]
+    },
+    "SA": {
+      "nationalities": ["Brasil", "Peru", "Argentina", "Chile", "Bolívia", "Colômbia"],
+      "firstNames": ["Gabriel", "Rafael", "Thiago", "Matheus", "Lucas", "Joaquín", "Santiago", "Bruno", "Diego", "Felipe", "Renato", "Álvaro", "Caio", "Ignacio", "Vitor"],
+      "lastNames": ["Souza", "Oliveira", "Quispe", "Fernández", "Rojas", "Pereira", "Mamani", "Castro", "Almeida", "Vargas", "Gómez", "Ribeiro", "Torres", "Carvalho", "Silva"]
+    }
+  }
+}

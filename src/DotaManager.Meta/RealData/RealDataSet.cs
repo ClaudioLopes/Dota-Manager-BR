@@ -1,12 +1,7 @@
+using DotaManager.Domain.Draft;
 using DotaManager.Meta.OpenDota;
 
 namespace DotaManager.Meta.RealData;
-
-/// <summary>Um passo da ordem de draft (data/draft-order.json). Team "A" = quem faz o first pick.</summary>
-public sealed record DraftStep(int Phase, string Team, string Action)
-{
-    public string Code => Team + (Action == "pick" ? "P" : "B");
-}
 
 /// <summary>Draft de uma partida real, normalizado em relação ao time do first pick.</summary>
 public sealed record RealDraft(long MatchId, int FirstPickTeam, IReadOnlyList<PickBanRow> Steps)

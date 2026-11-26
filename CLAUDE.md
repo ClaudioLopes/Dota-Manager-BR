@@ -33,5 +33,8 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
   - k bem maior que 6, e ganho por lane maior que ±1.500 (as metas reais de ouro aos 10 min pedem isso).
 - Counters e sinergias usam como força esperada o winrate do próprio conjunto de dados (matchups ou partidas do explorer), não o WR pro do patch: senão herói forte hoje ficava com counter negativo contra todos.
 - Narração tem RNG próprio: ligar/desligar a narração não muda o resultado (há teste para isso).
+- Posições 1–5 (seção 3.4) saem do lane_role + GPM dentro da lane (safe: pos 1/5, off: pos 3/4), não do ranking de GPM puro, que trocava carry e offlaner. Teste Seed_HeroiNaoEhViavelEmPosicaoAbsurda guarda os casos óbvios.
+- Encaixe na posição (MetaContext.PositionFit) pesa no HP_ef do draft e do motor (PositionFitPenalty); a IA só escolhe herói viável na posição livre, e o prior real é ponderado pelo encaixe.
+- Duelo de lane soma os counters entre os heróis que se enfrentam (LaneCounterWeight). Peso maior que ~0,5 infla o backtest, porque os counters saem das mesmas partidas pro (vazamento).
 - data/real-matches/ é JSON bruto baixado: fica fora do git (regerar com real-data).
 - Virada com 10k+ atrás aos 20 min quase não existe no cenário real (~1%); para calibrar o teto de NW use ComebackRate5kAt20.

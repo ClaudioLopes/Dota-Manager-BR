@@ -31,12 +31,31 @@ public static class ProMatchAnalyzer
     }
 
     /// <summary>
-    /// Posição de cada jogador do time: pos 2 é quem jogou o meio (lane_role 2, maior GPM se houver mais de um);
-    /// os outros quatro são ordenados por GPM e viram pos 1, 3, 4 e 5. Retorna null se faltar GPM.
+    /// Posição de cada jogador do time pela lane (lane_role: 1 safe, 2 mid, 3 off) e pelo GPM dentro da lane:
+    /// mid = pos 2; na safe, quem farmou mais é pos 1 e o outro pos 5; na off, quem farmou mais é pos 3 e o outro pos 4.
+    /// Ordenar os 4 só por GPM erra quando o offlaner farma mais que o carry (Spectre e PA viravam "pos 3").
+    /// Se as lanes não formam 1-2-2 (trilane, jungle), cai no ranking por GPM. Retorna null se faltar GPM.
     /// </summary>
     public static Dictionary<int, int>? AssignPositions(IReadOnlyList<ProPlayerRow> team)
     {
         if (team.Count != 5 || team.Any(p => p.GoldPerMin is null)) return null;
+        var byLane = team.GroupBy(p => p.LaneRole ?? 0).ToDictionary(g => g.Key, g => g.OrderByDescending(p => p.GoldPerMin).ToList());
+        if (byLane.TryGetValue(1, out var safe) && safe.Count == 2
+            && byLane.TryGetValue(2, out var midLane) && midLane.Count == 1
+            && byLane.TryGetValue(3, out var off) && off.Count == 2)
+        {
+            return new Dictionary<int, int>
+            {
+                [safe[0].PlayerSlot] = 1, [safe[1].PlayerSlot] = 5,
+                [midLane[0].PlayerSlot] = 2,
+                [off[0].PlayerSlot] = 3, [off[1].PlayerSlot] = 4,
+            };
+        }
+        return AssignByGpm(team);
+    }
+
+    private static Dictionary<int, int> AssignByGpm(IReadOnlyList<ProPlayerRow> team)
+    {
         var mid = team.Where(p => p.LaneRole == 2).OrderByDescending(p => p.GoldPerMin).FirstOrDefault();
         var result = new Dictionary<int, int>();
         var others = team.Where(p => !ReferenceEquals(p, mid)).OrderByDescending(p => p.GoldPerMin).ToList();

@@ -86,6 +86,10 @@ public sealed record MatchBalance
     /// <summary>Kills esperadas por lane na fase de lanes (Poisson), mais o extra pela margem.</summary>
     public double LaneKillsBase { get; init; } = 0.8;
     public double LaneKillsPerMargin { get; init; } = 3.0;
+    /// <summary>Peso dos counters entre os heróis que se enfrentam na lane (logit por unidade de counter).</summary>
+    public double LaneCounterWeight { get; init; }
+    /// <summary>Quanto o desempenho cai com o herói fora da posição principal (mesma fórmula do draft).</summary>
+    public double PositionFitPenalty { get; init; }
     public double GankBaseLogit { get; init; } = -0.4;
     public double GankFailDeathChance { get; init; } = 0.3;
     public double RuneGold { get; init; } = 150;
@@ -182,6 +186,8 @@ public sealed record DraftBalance
     public double OffPositionPenalty { get; init; } = -10;
     /// <summary>Bônus para herói viável em 2+ posições nos picks iniciais.</summary>
     public double FlexBonus { get; init; } = 3;
+    /// <summary>Quanto HP_ef cai com o herói fora da posição principal: × (1 − penalidade × (1 − encaixe)).</summary>
+    public double PositionFitPenalty { get; init; }
     public double SignatureBanBonus { get; init; } = 15;
     /// <summary>Candidatos considerados para seguir diretriz do manager (seção 6.4, item 4).</summary>
     public int GuidelineTopN { get; init; } = 5;

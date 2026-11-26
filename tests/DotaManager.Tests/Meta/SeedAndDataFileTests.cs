@@ -33,6 +33,24 @@ public class SeedAndDataFileTests
         Assert.NotEmpty(seed.Pairs);
     }
 
+    /// <summary>
+    /// Posições que qualquer fã reconhece como erradas (revisão manual da Fase 2): carry de safe lane não é pos 3,
+    /// offlaner não é pos 1.
+    /// </summary>
+    [Theory]
+    [InlineData("Spectre", 3)]
+    [InlineData("Phantom Assassin", 3)]
+    [InlineData("Troll Warlord", 3)]
+    [InlineData("Dark Seer", 1)]
+    [InlineData("Timbersaw", 1)]
+    public async Task Seed_HeroiNaoEhViavelEmPosicaoAbsurda(string hero, int position)
+    {
+        var seed = await MetaSnapshotJson.LoadAsync(TestPaths.Data("seed-meta.json"));
+        var h = seed.Heroes.Single(x => x.Name == hero);
+        Assert.False(h.IsViableAt(position),
+            $"{hero} com {h.PositionDistribution[position - 1]:P0} na pos {position}: " + string.Join(" / ", h.PositionDistribution.Select(d => $"{d:P0}")));
+    }
+
     [Fact]
     public async Task Seed_CarregaNoSqliteEVolta()
     {

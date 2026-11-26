@@ -101,6 +101,17 @@ public sealed class MetaContext
     public bool IsViable(int heroIndex, int position) =>
         Positions[heroIndex, position - 1] >= HeroMeta.ViablePositionThreshold;
 
+    /// <summary>
+    /// Encaixe do herói na posição, de 0 a 1: presença nela dividida pela presença na posição principal.
+    /// Pudge pos 4 = 0,79 do encaixe da pos 3 (a principal dele); Spectre pos 3 ≈ 0.
+    /// </summary>
+    public double PositionFit(int heroIndex, int position)
+    {
+        double max = 0;
+        for (var p = 0; p < 5; p++) max = Math.Max(max, Positions[heroIndex, p]);
+        return max <= 0 ? 0 : Positions[heroIndex, position - 1] / max;
+    }
+
     public int ViablePositionCount(int heroIndex)
     {
         var n = 0;

@@ -67,7 +67,7 @@ public class PairAndMatchTests
         }).ToList();
 
     [Fact]
-    public void Posicoes_MidEhPos2EORestoPorGpm()
+    public void Posicoes_PelaLaneEPeloGpmDentroDaLane()
     {
         var rows = Match(1, true, 2000,
             heroes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -76,10 +76,36 @@ public class PairAndMatchTests
         var radiant = ProMatchAnalyzer.Teams(rows).Single(t => t.Radiant);
         var pos = ProMatchAnalyzer.AssignPositions(radiant.Players)!;
         Assert.Equal(2, pos[2]); // herói 3 jogou o meio
-        Assert.Equal(1, pos[1]); // herói 2: maior GPM fora do meio
-        Assert.Equal(3, pos[4]); // herói 5: 400
-        Assert.Equal(4, pos[0]); // herói 1: 300
-        Assert.Equal(5, pos[3]); // herói 4: 250
+        Assert.Equal(1, pos[1]); // safe lane, 650
+        Assert.Equal(5, pos[0]); // safe lane, 300
+        Assert.Equal(3, pos[4]); // off lane, 400
+        Assert.Equal(4, pos[3]); // off lane, 250
+    }
+
+    [Fact]
+    public void Posicoes_OfflanerQueFarmaMaisQueOCarryContinuaPos3()
+    {
+        // Carry da safe com 450 de GPM, offlaner com 600: pelo ranking só de GPM, o offlaner viraria pos 1.
+        var rows = Match(1, false, 2000,
+            heroes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            gpm: [450, 250, 550, 600, 200, 500, 500, 500, 300, 300],
+            lanes: [1, 1, 2, 3, 3, 1, 1, 2, 3, 3]);
+        var pos = ProMatchAnalyzer.AssignPositions(ProMatchAnalyzer.Teams(rows).Single(t => t.Radiant).Players)!;
+        Assert.Equal(1, pos[0]);
+        Assert.Equal(3, pos[3]);
+    }
+
+    [Fact]
+    public void Posicoes_TrilaneCaiNoRankingPorGpm()
+    {
+        var rows = Match(1, true, 2000,
+            heroes: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            gpm: [700, 300, 600, 500, 200, 500, 500, 500, 300, 300],
+            lanes: [1, 1, 2, 1, 3, 1, 1, 2, 3, 3]);
+        var pos = ProMatchAnalyzer.AssignPositions(ProMatchAnalyzer.Teams(rows).Single(t => t.Radiant).Players)!;
+        Assert.Equal(2, pos[2]);
+        Assert.Equal(1, pos[0]);
+        Assert.Equal(3, pos[3]);
     }
 
     [Fact]

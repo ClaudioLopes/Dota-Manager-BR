@@ -54,12 +54,16 @@ public sealed class DraftEngine
 
     // ---------- Avaliação (seção 6.3) ----------
 
-    /// <summary>HP_ef = HeroPower × (0,5 + Domínio/200) × (0,8 + FamiliaridadeMeta/500).</summary>
+    /// <summary>
+    /// HP_ef = HeroPower × (0,5 + Domínio/200) × (0,8 + FamiliaridadeMeta/500) × encaixe na posição.
+    /// O encaixe (1 − penalidade × (1 − fit)) não está na seção 6.3: sem ele a IA trocava carry e offlaner.
+    /// </summary>
     public double EffectivePower(int side, int heroIndex, int slot)
     {
         var player = _teams[side].Lineup[slot];
         var mastery = player.MasteryOf(_meta.HeroIds[heroIndex]);
-        return _meta.Power[heroIndex] * (0.5 + mastery / 200) * (0.8 + _teams[side].MetaFamiliarity / 500);
+        var fit = 1 - _cfg.PositionFitPenalty * (1 - _meta.PositionFit(heroIndex, slot + 1));
+        return _meta.Power[heroIndex] * (0.5 + mastery / 200) * (0.8 + _teams[side].MetaFamiliarity / 500) * fit;
     }
 
     public double Score(int side) => ScoreOf(side, _picks[side], _picks[1 - side]);
@@ -129,12 +133,14 @@ public sealed class DraftEngine
 
     private List<DraftCandidate> PickCandidates(int side, int phase)
     {
-        var result = PickCandidates(side, phase, respectStubborn: true);
-        // Teimoso sem herói do pool disponível: é forçado a jogar fora do pool (seção 4.3: moral cai).
-        return result.Count > 0 ? result : PickCandidates(side, phase, respectStubborn: false);
+        // A IA só põe herói em posição viável (≥ 15% de presença real). Se não houver nenhum,
+        // relaxa: primeiro a viabilidade, depois o Teimoso (seção 4.3: forçado fora do pool, moral cai).
+        var result = PickCandidates(side, phase, respectStubborn: true, viableOnly: true);
+        if (result.Count == 0) result = PickCandidates(side, phase, respectStubborn: true, viableOnly: false);
+        return result.Count > 0 ? result : PickCandidates(side, phase, respectStubborn: false, viableOnly: false);
     }
 
-    private List<DraftCandidate> PickCandidates(int side, int phase, bool respectStubborn)
+    private List<DraftCandidate> PickCandidates(int side, int phase, bool respectStubborn, bool viableOnly)
     {
         var own = _picks[side];
         var enemy = _picks[1 - side];
@@ -155,6 +161,7 @@ public sealed class DraftEngine
                 if (own[slot] >= 0) continue;
                 var player = _teams[side].Lineup[slot];
                 if (respectStubborn && player.Has(Trait.Teimoso) && !player.InPool(_meta.HeroIds[h])) continue;
+                if (viableOnly && !_meta.IsViable(h, slot + 1)) continue;
 
                 var hp = EffectivePower(side, h, slot);
                 double syn = 0, ctr = 0;
@@ -166,7 +173,10 @@ public sealed class DraftEngine
                 own[slot] = -1;
 
                 var flex = progress < 0.4 && _meta.ViablePositionCount(h) >= 2 ? _cfg.FlexBonus : 0;
-                var prior = _meta.HasPriors ? lambda * Math.Log(0.01 + _meta.PickPrior[h, phase]) : 0;
+                // Prior ponderado pelo encaixe: "pros pegam Drow no fim do draft" vale para a pos 1, não para a pos 4.
+                var prior = _meta.HasPriors
+                    ? lambda * Math.Log(0.01 + _meta.PickPrior[h, phase] * _meta.PositionFit(h, slot + 1))
+                    : 0;
                 var score = wHp * hp + _cfg.SynergyCounterScale * (syn + wCounter * ctr) + comp + flex + prior;
                 if (best is null || score > best.Score)
                     best = new DraftCandidate(h, slot, score)

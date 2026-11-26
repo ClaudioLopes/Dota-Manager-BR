@@ -100,7 +100,8 @@ public static class MatchEngine
                 _players[i] = p;
                 _hero[i] = h;
                 var heroId = meta.HeroIds[h];
-                _heroPower[i] = meta.Power[h] * (0.5 + p.MasteryOf(heroId) / 200) * (0.8 + _teams[side].MetaFamiliarity / 500);
+                var fit = 1 - cfg.PositionFitPenalty * (1 - meta.PositionFit(h, slot + 1));
+                _heroPower[i] = meta.Power[h] * (0.5 + p.MasteryOf(heroId) / 200) * (0.8 + _teams[side].MetaFamiliarity / 500) * fit;
                 _fatigueMult[i] = 1 - Math.Max(0, p.Fatigue - cfg.FatigueThreshold) / 10 * cfg.FatiguePer10;
                 _formMult[i] = 1 + cfg.FormCoef * p.Form;
                 _noiseSd[i] = (21 - p.Attributes[Attribute.Consistency]) * cfg.ConsistencyNoise;
@@ -172,8 +173,13 @@ public static class MatchEngine
 
         private void LaneDuel(int lane, int[] radiant, int[] dire)
         {
+            // Matchup de lane: counters entre os heróis que se enfrentam (média dos dois sentidos).
+            double matchup = 0;
+            foreach (var r in radiant)
+            foreach (var d in dire)
+                matchup += (_meta.Counter[_hero[r], _hero[d]] - _meta.Counter[_hero[d], _hero[r]]) / 2;
             var p = Contest(radiant, dire, radiant.Select(SetForLane).ToArray(), dire.Select(SetForLane).ToArray(),
-                0, fight: false, phase: 0, _cfg.FactorWeights.LaneDuel, ContestKind.Lane);
+                _cfg.LaneCounterWeight * matchup, fight: false, phase: 0, _cfg.FactorWeights.LaneDuel, ContestKind.Lane);
             var margin = Math.Clamp(p - 0.5 + _rng.NextGaussian(0, _cfg.LaneNoise), -0.5, 0.5);
             var winnerSide = margin >= 0 ? 0 : 1;
             var winners = winnerSide == 0 ? radiant : dire;

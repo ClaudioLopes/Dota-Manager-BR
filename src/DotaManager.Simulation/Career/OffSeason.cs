@@ -53,7 +53,7 @@ public static class OffSeason
         c.TiTeams.Clear();
         c.TiPlacement.Clear();
         c.CircuitPoints = c.Teams.Keys.ToDictionary(id => id, _ => 0.0);
-        c.Goal = Board.GoalFor(c.HumanTeam.Prestige);
+        c.Goal = c.HumanTeam.Division == SecondDivision.Division ? SeasonGoal.SubirDeDivisao : Board.GoalFor(c.HumanTeam.Prestige);
         Competition.ScheduleSeason(ctx, c);
         c.Message(InboxKind.Diretoria, $"Temporada {c.Season}", $"Meta da diretoria: {Board.Describe(c.Goal)}.");
         Sponsors.Offer(ctx, c);
@@ -67,8 +67,10 @@ public static class OffSeason
     {
         var generator = new PlayerGenerator(ctx.Meta, ctx.Archetypes, ctx.Names, ctx.ReservedNicks);
         var names = c.Teams.Values.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        SecondDivision.Ensure(ctx, c);
         foreach (var region in c.Regions)
         {
+            if (SecondDivision.Swap(ctx, c, region, rng)) continue;
             var last = Competition.Standings(c, region.Code)[^1].TeamId;
             var team = c.Teams[last];
             if (team.IsHuman)

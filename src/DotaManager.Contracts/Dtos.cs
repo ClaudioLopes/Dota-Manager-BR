@@ -25,7 +25,7 @@ public sealed record DashboardDto(
     double Prestige, double BoardConfidence, string Goal, bool Fired, bool TransferWindowOpen, bool LiveDraftPending,
     double Teamplay, double MetaFamiliarity, int? LeaguePosition, FixtureDto? NextFixture, IReadOnlyList<FixtureDto> RecentFixtures,
     int UnreadMessages, IReadOnlyList<InboxDto> LatestMessages, string MetaPatch,
-    int PendingOffers = 0, bool SponsorChoicePending = false, int ExpiringContracts = 0, string? Sponsor = null);
+    int PendingOffers = 0, bool SponsorChoicePending = false, int ExpiringContracts = 0, string? Sponsor = null, int Division = 1);
 
 public sealed record HeroPoolDto(int HeroId, string Name, string IconUrl, string Tier, double Mastery, bool Signature);
 
@@ -116,3 +116,7 @@ public sealed record ScoutReportDto(
 
 public sealed record ScoutingDto(
     bool ReportAvailable, string Message, ScoutReportDto? Report, IReadOnlyList<PlayerDto> Watchlist, int WatchMax);
+
+public sealed record AccountDto(bool LoggedIn, string? Email);
+
+public sealed record CredentialsRequest(string Email, string Password);

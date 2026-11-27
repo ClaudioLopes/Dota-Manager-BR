@@ -300,6 +300,7 @@ public static class CareerEngine
             c.Champions.Add(new ChampionEntry(c.Season, $"Liga {region.Code}", champion.Id));
             if (champion.IsHuman) c.Message(InboxKind.Resultado, "Campeões regionais!", "Vaga direta no The International.");
         }
+        SecondDivision.CloseSeason(ctx, c, (t, category, prize) => PayPrize(ctx, c, t, category, prize));
     }
 
     /// <summary>O time recebe o prêmio e repassa a parte do elenco (bônus por título), que levanta a moral.</summary>

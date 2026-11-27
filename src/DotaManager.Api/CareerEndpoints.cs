@@ -1,4 +1,7 @@
+using System.Security.Claims;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 using DotaManager.Application.Career;
 using DotaManager.Contracts;
 using DotaManager.Domain.Career;
@@ -19,11 +22,22 @@ public static partial class CareerEndpoints
     [GeneratedRegex("^[A-Za-z0-9-]{16,64}$")]
     private static partial Regex OwnerKeyFormat();
 
+    /// <summary>
+    /// Dono das carreiras desta requisição: a conta logada ("user:{id}") ou, sem login, a chave do navegador.
+    /// Carreira de conta só responde para quem está logado nela; a chave do navegador não abre mais.
+    /// </summary>
     private static string? Owner(HttpContext http) =>
+        http.User.Identity?.IsAuthenticated == true && http.User.FindFirstValue(ClaimTypes.NameIdentifier) is { } uid
+            ? UserOwner(uid)
+            : BrowserKey(http);
+
+    private static string UserOwner(string userId) => "user:" + userId;
+
+    private static string? BrowserKey(HttpContext http) =>
         http.Request.Headers.TryGetValue(OwnerHeader, out var v) && OwnerKeyFormat().IsMatch(v.ToString()) ? v.ToString() : null;
 
     private static readonly IResult MissingOwner =
-        Results.BadRequest(new CommandResultDto(false, $"Cabeçalho {OwnerHeader} ausente ou inválido."));
+        Results.BadRequest(new CommandResultDto(false, $"Entre na sua conta ou envie o cabeçalho {OwnerHeader}."));
 
     public static void MapCareerEndpoints(this WebApplication app)
     {
@@ -52,6 +66,29 @@ public static partial class CareerEndpoints
             var id = await store.CreateAsync(career, career.HumanTeam.Name, owner, ct);
             return Results.Ok(new CareerSummaryDto(id, career.HumanTeam.Name, career.HumanTeam.Name, career.HumanTeam.Region, career.Season, career.Week));
         });
+
+        // Conta: quem está logado, trazer as carreiras deste navegador para a conta, sair.
+        api.MapGet("/account", (HttpContext http) =>
+            new AccountDto(http.User.Identity?.IsAuthenticated == true, http.User.FindFirstValue(ClaimTypes.Email) ?? http.User.Identity?.Name));
+
+        api.MapPost("/account/claim", async (HttpContext http, ICareerStore store, CancellationToken ct) =>
+        {
+            if (http.User.FindFirstValue(ClaimTypes.NameIdentifier) is not { } uid) return Results.Unauthorized();
+            if (BrowserKey(http) is not { } key) return Results.Ok(new CommandResultDto(true, "Nenhuma carreira neste navegador."));
+            var moved = await store.ReassignAsync(key, UserOwner(uid), ct);
+            return Results.Ok(new CommandResultDto(true, moved == 0 ? "Nenhuma carreira neste navegador." : $"{moved} carreira(s) deste navegador agora estão na sua conta."));
+        }).RequireAuthorization();
+
+        api.MapPost("/account/logout", async (HttpContext http) =>
+        {
+            await http.SignOutAsync(IdentityConstants.ApplicationScheme);
+            return Results.Ok(new CommandResultDto(true, "Você saiu da conta."));
+        });
+
+        api.MapDelete("/careers/{careerId:int}", async (int careerId, HttpContext http, ICareerStore store, CancellationToken ct) =>
+            Owner(http) is not { } owner ? MissingOwner
+                : await store.DeleteAsync(careerId, owner, ct) ? Results.Ok(new CommandResultDto(true, "Carreira apagada."))
+                : Results.NotFound(new CommandResultDto(false, "Carreira não existe.")));
 
         var c = api.MapGroup("/careers/{careerId:int}");
 
@@ -180,7 +217,8 @@ public static partial class CareerEndpoints
                     if (r.Completed && career.Season != seasonBefore) g.ApplyLatestMeta(career);
                     return new AdvanceResultDto(r.Completed, r.AwaitingDraft, r.Season, r.Week, r.Phase,
                         r.FixtureIds.Select(id => career.Fixtures.First(f => f.Id == id))
-                            .Where(f => f.TeamA == career.HumanTeamId || f.TeamB == career.HumanTeamId || f.Tournament != TournamentType.Liga)
+                            .Where(f => f.TeamA == career.HumanTeamId || f.TeamB == career.HumanTeamId
+                                || f.Tournament is not (TournamentType.Liga or TournamentType.SegundaDivisao))
                             .Select(f => Mapping.Fixture(career, f)).ToList(),
                         r.HumanReportIds, r.NewMessages);
                 }, save: true, ct);
@@ -214,8 +252,9 @@ public static partial class CareerEndpoints
                 .Where(f => mine != true || f.TeamA == career.HumanTeamId || f.TeamB == career.HumanTeamId)
                 .OrderBy(f => f.Week).ThenBy(f => f.Id).Select(f => Mapping.Fixture(career, f)).ToList()));
 
-        c.MapGet("/standings", (int careerId, string? region, HttpContext http, ICareerStore s, CancellationToken ct) =>
-            Read(http, s, careerId, ct, career => Competition.Standings(career, region ?? career.HumanTeam.Region)
+        // ?division=2: segunda divisão (lista vazia se a região não tem).
+        c.MapGet("/standings", (int careerId, string? region, int? division, HttpContext http, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career => Competition.Standings(career, region ?? career.HumanTeam.Region, division is 2 ? 2 : 1)
                 .Select((r, i) => new StandingDto(i + 1, Mapping.Ref(career, r.TeamId), r.SeriesWins, r.SeriesLosses, r.GameWins, r.GameLosses,
                     career.CircuitPoints.GetValueOrDefault(r.TeamId))).ToList()));
 

@@ -229,7 +229,7 @@ public static class Sponsors
         var fixedWeekly = Economy.Sponsor(ctx, team.Prestige);
         var rng = new SeededRandom(unchecked(c.Seed * 31 + c.Season * 8_191));
         var names = o.SponsorNames.OrderBy(_ => rng.NextDouble()).Take(3).ToArray();
-        var ambitiousGoal = (SeasonGoal)Math.Min((int)c.Goal + 1, (int)SeasonGoal.VencerTi);
+        var ambitiousGoal = c.Goal == SeasonGoal.SubirDeDivisao ? SeasonGoal.SubirDeDivisao : (SeasonGoal)Math.Min((int)c.Goal + 1, (int)SeasonGoal.VencerTi);
         SponsorDeal Deal(int i, double share, SeasonGoal? goal, double multiplier)
         {
             var weekly = Economy.RoundTo(fixedWeekly * share, 100);
@@ -278,8 +278,7 @@ public static class Sponsors
     public static void Settle(CareerContext ctx, CareerState c)
     {
         if (c.Sponsor is not { Goal: { } goal } deal || deal.Season != c.Season || deal.Paid) return;
-        var achieved = Board.Achieved(c, c.HumanTeamId);
-        if (achieved is { } a && a >= goal)
+        if (Board.Met(c, goal))
         {
             deal.Paid = true;
             Economy.Post(c, c.HumanTeam, "Bônus de patrocínio", deal.Bonus);

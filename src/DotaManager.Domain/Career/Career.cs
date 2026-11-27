@@ -80,7 +80,10 @@ public sealed class Career
     [System.Text.Json.Serialization.JsonIgnore]
     public IEnumerable<Player> FreeAgents => Players.Values.Where(p => !Contracts.ContainsKey(p.Id));
 
-    public IEnumerable<Team> TeamsIn(string region) => Teams.Values.Where(t => t.Region == region);
+    /// <summary>Times da primeira divisão da região (a liga regional).</summary>
+    public IEnumerable<Team> TeamsIn(string region) => TeamsIn(region, 1);
+
+    public IEnumerable<Team> TeamsIn(string region, int division) => Teams.Values.Where(t => t.Region == region && t.Division == division);
 
     public void Message(InboxKind kind, string title, string body) =>
         Inbox.Add(new InboxMessage(Season, Week, kind, title, body));

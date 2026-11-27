@@ -5,10 +5,12 @@ namespace DotaManager.Domain.Career;
 
 public enum Difficulty { Facil, Normal, Dificil }
 
-public enum TournamentType { Liga, Playoff, Qualificatorio, TheInternational }
+/// <summary>Novos valores sempre no fim: o JSON salvo usa o nome, mas a ordem mantém comparações estáveis.</summary>
+public enum TournamentType { Liga, Playoff, Qualificatorio, TheInternational, SegundaDivisao }
 
 /// <summary>Meta da temporada definida pela diretoria conforme o prestígio (seção 2).</summary>
-public enum SeasonGoal { NaoSerRebaixado, Top4Liga, ClassificarTi, Top8Ti, VencerTi }
+/// <summary>SubirDeDivisao é a meta de quem está na segunda divisão e fica fora da escala das outras (Board.Met).</summary>
+public enum SeasonGoal { NaoSerRebaixado, Top4Liga, ClassificarTi, Top8Ti, VencerTi, SubirDeDivisao }
 
 public enum ContractRole { Titular, Reserva }
 
@@ -65,6 +67,8 @@ public sealed class Team
     public required string Name { get; set; }
     public required string Tag { get; set; }
     public required string Region { get; set; }
+    /// <summary>1 = liga regional; 2 = segunda divisão (só existe na região do time humano).</summary>
+    public int Division { get; set; } = 1;
     public bool IsHuman { get; set; }
     public double Cash { get; set; }
     /// <summary>0 a 100 (seção 8.5).</summary>

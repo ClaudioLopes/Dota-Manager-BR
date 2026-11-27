@@ -69,6 +69,10 @@ public sealed record WorldConfig
     public double NewgenShiftPenalty { get; init; } = 0.7;
     /// <summary>Agente livre "barato" (salário pedido até isto): a virada garante oferta deles para as vagas abertas.</summary>
     public double CheapFreeAgentSalary { get; init; } = 2000;
+    /// <summary>Segunda divisão (só na região do time humano): times mais fracos e com menos prestígio.</summary>
+    public double SecondDivisionShift { get; init; } = -1.2;
+    public double SecondDivisionPrestigeMin { get; init; } = 8;
+    public double SecondDivisionPrestigeMax { get; init; } = 25;
     public string[] TeamNameFirst { get; init; } =
         ["Vortex", "Aurora", "Nightfall", "Iron", "Cobalt", "Solar", "Granite", "Neon", "Crimson", "Silent", "Golden", "Frost",
          "Ember", "Obsidian", "Azure", "Storm", "Phantom", "Lunar", "Titan", "Velvet", "Arcane", "Savage", "Northern", "Echo",
@@ -98,6 +102,8 @@ public sealed record EconomyConfig
     /// Parte do prêmio que vai para os jogadores (bônus por título, seção 8.2). No cenário pro a maior parte
     /// do prêmio é do elenco; sem isso, quem ganha o TI acumula caixa sem limite.
     /// </summary>
+    /// <summary>Prêmios da segunda divisão por colocação.</summary>
+    public double[] SecondDivisionPrizes { get; init; } = [60_000, 30_000, 15_000, 15_000, 5_000, 5_000, 5_000, 5_000];
     public double PrizeShareToPlayers { get; init; } = 0.5;
     public double CircuitPointsPerSeriesWin { get; init; } = 100;
     public double PlayoffCircuitMultiplier { get; init; } = 2;
@@ -212,6 +218,8 @@ public sealed record BoardConfig
     public double PrestigeTiChampion { get; init; } = 25;
     /// <summary>Na off-season o prestígio volta esta fração em direção a 40.</summary>
     public double PrestigeRegression { get; init; } = 0.1;
+    public double PrestigeRelegated { get; init; } = -8;
+    public double PrestigePromoted { get; init; } = 5;
 }
 
 /// <summary>Seção 4.5: evolução por idade (por temporada) e aposentadoria.</summary>

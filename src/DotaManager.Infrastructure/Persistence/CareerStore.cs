@@ -121,4 +121,37 @@ public sealed class EfCareerStore(IServiceScopeFactory scopes) : ICareerStore
             gate.Release();
         }
     }
+
+    public async Task<int> ReassignAsync(string fromOwner, string toOwner, CancellationToken ct = default)
+    {
+        using var scope = scopes.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>();
+        var rows = await db.Careers.Where(r => r.OwnerKey == fromOwner).ToListAsync(ct);
+        foreach (var r in rows)
+        {
+            r.OwnerKey = toOwner;
+            // O cache guarda o dono: atualiza para a checagem de UseAsync valer na hora.
+            if (_cache.TryGetValue(r.Id, out var entry)) _cache[r.Id] = (toOwner, entry.Career);
+        }
+        await db.SaveChangesAsync(ct);
+        return rows.Count;
+    }
+
+    public async Task<bool> DeleteAsync(int id, string ownerKey, CancellationToken ct = default)
+    {
+        var gate = _locks.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct);
+        try
+        {
+            using var scope = scopes.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>();
+            var deleted = await db.Careers.Where(r => r.Id == id && r.OwnerKey == ownerKey).ExecuteDeleteAsync(ct);
+            if (deleted > 0) _cache.TryRemove(id, out _);
+            return deleted > 0;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 }

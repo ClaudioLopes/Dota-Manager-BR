@@ -11,6 +11,7 @@
 </div>
 
 <div class="grid g2">
+    <div class="grid">
     <section class="panel flush">
         <h2>Classificação</h2>
         <table>
@@ -28,6 +29,26 @@
         </table>
         <p class="muted small" style="padding:0 1.1rem 1rem">Top 4 vão aos playoffs (semifinal BO3, final BO5). O último é rebaixado na off-season.</p>
     </section>
+    @if (second.Count > 0)
+    {
+        <section class="panel flush">
+            <h2>Segunda divisão</h2>
+            <table>
+                <thead><tr><th>#</th><th>Time</th><th class="num">V</th><th class="num">D</th><th class="num">Jogos</th></tr></thead>
+                <tbody>
+                    @foreach (var s in second)
+                    {
+                        <tr class="@(s.Team.Id == humanId ? "me" : "")">
+                            <td>@s.Rank</td><td><b>@s.Team.Name</b> <span class="muted small">@s.Team.Tag</span></td>
+                            <td class="num">@s.SeriesWins</td><td class="num">@s.SeriesLosses</td><td class="num muted">@s.GameWins–@s.GameLosses</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p class="muted small" style="padding:0 1.1rem 1rem">Só o campeão sobe; ele troca de lugar com o último da liga regional. Sem playoffs nem vaga no TI.</p>
+        </section>
+    }
+    </div>
 
     <section class="panel flush">
         <h2>Calendário @(region == humanRegion ? "do seu time" : "da região")</h2>
@@ -40,7 +61,7 @@
 @code {
     [Parameter] public int Id { get; set; }
     private List<RegionDto> regions = [];
-    private List<StandingDto> standings = [];
+    private List<StandingDto> standings = [], second = [];
     private List<FixtureDto> fixtures = [];
     private string region = "", humanRegion = "";
     private int humanId;
@@ -57,6 +78,7 @@
     private async Task Load()
     {
         standings = await Api.Standings(Id, region) ?? [];
+        second = await Api.Standings(Id, region, 2) ?? [];
         fixtures = region == humanRegion ? await Api.Fixtures(Id, mine: true) ?? [] : await Api.Fixtures(Id, mine: false, region) ?? [];
     }
 }

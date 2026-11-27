@@ -48,7 +48,7 @@
     <div class="tile"><div class="k">Prestígio</div><div class="v">@Fmt.Num(d.Prestige, "0")</div><div class="bar"><i style="width:@(d.Prestige)%"></i></div></div>
     <div class="tile"><div class="k">Teamplay</div><div class="v">@d.Teamplay</div><div class="bar"><i style="width:@(d.Teamplay)%"></i></div></div>
     <div class="tile"><div class="k">Familiaridade com o meta</div><div class="v">@d.MetaFamiliarity</div><div class="bar"><i style="width:@(d.MetaFamiliarity)%"></i></div></div>
-    <div class="tile"><div class="k">Liga regional</div><div class="v">@(d.LeaguePosition)º</div><div class="muted small">@(d.TransferWindowOpen ? "janela de transferências aberta" : "janela fechada")</div></div>
+    <div class="tile"><div class="k">@(d.Division == 2 ? "Segunda divisão" : "Liga regional")</div><div class="v">@(d.LeaguePosition)º</div><div class="muted small">@(d.TransferWindowOpen ? "janela de transferências aberta" : "janela fechada")</div></div>
 </div>
 
 <div class="grid g-side">

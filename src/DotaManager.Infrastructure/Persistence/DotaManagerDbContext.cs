@@ -1,11 +1,14 @@
 using System.Text.Json;
 using DotaManager.Domain.Meta;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace DotaManager.Infrastructure.Persistence;
 
-public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> options) : DbContext(options)
+/// <summary>Meta, carreiras e contas (ASP.NET Core Identity, e-mail e senha: DESIGN.md 9.4).</summary>
+public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> options) : IdentityDbContext<IdentityUser>(options)
 {
     public DbSet<MetaSnapshot> MetaSnapshots => Set<MetaSnapshot>();
     public DbSet<HeroMeta> HeroMetas => Set<HeroMeta>();
@@ -47,6 +50,7 @@ public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> 
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b);
         b.Entity<MetaSnapshot>(e =>
         {
             e.HasKey(x => x.Id);

@@ -73,6 +73,7 @@ public static class WorldGenerator
         c.Goal = Board.GoalFor(human.Prestige);
 
         foreach (var t in c.Teams.Values) c.CircuitPoints[t.Id] = 0;
+        SecondDivision.Ensure(ctx, c);
         Competition.ScheduleSeason(ctx, c);
         c.Message(InboxKind.Diretoria, $"Bem-vindo à {human.Name}",
             $"A diretoria espera: {Board.Describe(c.Goal)}. Caixa inicial: US$ {human.Cash:N0}.");

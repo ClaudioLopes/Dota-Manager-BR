@@ -18,4 +18,10 @@ public interface ICareerStore
     /// Lança <see cref="KeyNotFoundException"/> se a carreira não existe ou é de outro dono.
     /// </summary>
     Task<T> UseAsync<T>(int id, string ownerKey, Func<CareerState, T> action, bool save, CancellationToken ct = default);
+
+    /// <summary>Passa todas as carreiras de um dono para outro (chave do navegador → conta). Retorna quantas.</summary>
+    Task<int> ReassignAsync(string fromOwner, string toOwner, CancellationToken ct = default);
+
+    /// <summary>Apaga a carreira do dono. False se não existe ou é de outro dono.</summary>
+    Task<bool> DeleteAsync(int id, string ownerKey, CancellationToken ct = default);
 }

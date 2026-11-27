@@ -1,18 +1,35 @@
+# Testes e calibração a cada push (DESIGN.md 7.8: se uma meta do motor quebrar, o build falha).
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 jobs:
   build-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - run: dotnet restore
-      - run: dotnet build --no-restore -c Release
-      - run: dotnet test --no-build -c Release --verbosity normal
+
+      - name: Restaurar
+        run: dotnet restore DotaManager.slnx
+
+      - name: Compilar
+        run: dotnet build DotaManager.slnx -c Release --no-restore
+
+      - name: Testes
+        run: dotnet test tests/DotaManager.Tests -c Release --no-build --logger "console;verbosity=normal"
+
+      # Cenários da seção 7.8 e metas reais. O backtest precisa de data/real-matches (fora do git) e é pulado aqui.
+      - name: Metas do motor (SimRunner)
+        run: dotnet run --project src/DotaManager.SimRunner -c Release --no-build -- --matches 10000
+
+      # Critério da Fase 3: 3 temporadas no piloto automático com economia estável.
+      - name: Carreira de 3 temporadas
+        run: dotnet run --project src/DotaManager.SimRunner -c Release --no-build -- --career 3 --seed 1

@@ -22,6 +22,7 @@ public static class Board
         SeasonGoal.Top4Liga => "terminar no top 4 da liga regional",
         SeasonGoal.ClassificarTi => "classificar para o The International",
         SeasonGoal.Top8Ti => "chegar ao top 8 do The International",
+        SeasonGoal.SubirDeDivisao => "ser campeão da segunda divisão e subir",
         _ => "vencer o The International",
     };
 
@@ -31,16 +32,33 @@ public static class Board
         if (c.TiPlacement.TryGetValue(teamId, out var place))
             return place == 1 ? SeasonGoal.VencerTi : place <= 8 ? SeasonGoal.Top8Ti : SeasonGoal.ClassificarTi;
         var team = c.Teams[teamId];
+        if (team.Division != 1) return null;
         var standings = Competition.Standings(c, team.Region);
         var rank = standings.Select(r => r.TeamId).ToList().IndexOf(teamId) + 1;
         if (rank <= 4) return SeasonGoal.Top4Liga;
         return rank < standings.Count ? SeasonGoal.NaoSerRebaixado : null;
     }
 
+    /// <summary>A meta foi cumprida? SubirDeDivisao = campeão da segunda divisão; as outras pela escala de Achieved.</summary>
+    public static bool Met(CareerState c, SeasonGoal goal)
+    {
+        var team = c.HumanTeam;
+        if (goal == SeasonGoal.SubirDeDivisao)
+            return team.Division == SecondDivision.Division && SecondDivision.Played(c, team.Region) && SecondDivision.Rank(c, team) == 1;
+        return Achieved(c, team.Id) is { } a && a >= goal;
+    }
+
     /// <summary>Avalia a temporada do time humano e define a meta da próxima.</summary>
     public static void EvaluateSeason(CareerContext ctx, CareerState c)
     {
         var b = ctx.Config.Board;
+        if (c.Goal == SeasonGoal.SubirDeDivisao)
+        {
+            var rank = SecondDivision.Rank(c, c.HumanTeam);
+            var (d, v) = rank == 1 ? (b.GoalMet, "campeão da segunda divisão") : rank <= 4 ? (0.0, $"{rank}º na segunda divisão, sem acesso") : (b.GoalMissed, $"{rank}º na segunda divisão");
+            AdjustConfidence(c, d, $"Temporada {c.Season}: {v}.");
+            return;
+        }
         var achieved = Achieved(c, c.HumanTeamId);
         double delta;
         string verdict;

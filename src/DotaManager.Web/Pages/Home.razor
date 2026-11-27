@@ -37,12 +37,14 @@
         else
         {
             <table>
-                <thead><tr><th>Time</th><th>Região</th><th>Temporada</th><th></th></tr></thead>
+                <thead><tr><th>Time</th><th>Região</th><th>Temporada</th><th></th><th></th></tr></thead>
                 <tbody>
                     @foreach (var c in careers)
                     {
-                        <tr class="clickable" @onclick="@(() => Nav.NavigateTo($"c/{c.Id}"))">
-                            <td><b>@c.TeamName</b></td><td>@c.Region</td><td>T@(c.Season), semana @c.Week</td><td><a href="@($"c/{c.Id}")">Abrir</a></td>
+                        <tr>
+                            <td><a href="@($"c/{c.Id}")"><b>@c.TeamName</b></a></td><td>@c.Region</td><td>T@(c.Season), semana @c.Week</td>
+                            <td><a href="@($"c/{c.Id}")">Abrir</a></td>
+                            <td><button class="small" @onclick="@(() => Delete(c))">Apagar</button></td>
                         </tr>
                     }
                 </tbody>
@@ -51,6 +53,30 @@
     </section>
 </div>
 
+<section class="panel" style="margin-top:1rem">
+    <h2>Conta</h2>
+    @if (account is { LoggedIn: true })
+    {
+        <p>Conectado como <b>@account.Email</b>. Suas carreiras ficam na conta e abrem em qualquer aparelho em que você entrar.</p>
+        <button @onclick="Logout">Sair</button>
+    }
+    else
+    {
+        <p class="muted small">Opcional. Com conta, as carreiras abrem em qualquer aparelho e ninguém mais acessa, nem com o código abaixo. Ao entrar, as carreiras deste navegador passam para a conta. Ainda não há recuperação de senha por e-mail: guarde a sua.</p>
+        <div class="grid g3" style="gap:.6rem;align-items:end">
+            <label>E-mail<input type="email" @bind="email" autocomplete="username" /></label>
+            <label>Senha (8+ caracteres, com número)<input type="password" @bind="password" autocomplete="current-password" /></label>
+            <div class="row">
+                <button class="primary" disabled="@busyAccount" @onclick="LoginAsync">Entrar</button>
+                <button disabled="@busyAccount" @onclick="RegisterAsync">Criar conta</button>
+            </div>
+        </div>
+    }
+    @if (accountMessage is not null) { <div class="msg @(accountOk ? "ok" : "err")">@accountMessage</div> }
+</section>
+
+@if (account is not { LoggedIn: true })
+{
 <section class="panel" style="margin-top:1rem">
     <h2>Código de acesso</h2>
     <p class="muted small">Suas carreiras ficam presas a este código, guardado neste navegador. Anote-o: se limpar o navegador ou trocar de aparelho, cole o código abaixo para recuperar as carreiras. Não compartilhe: quem tem o código pode jogar e alterar suas carreiras.</p>
@@ -64,6 +90,7 @@
     </div>
     @if (codeError is not null) { <div class="msg err">@codeError</div> }
 </section>
+}
 
 @code {
     private List<RegionDto> regions = [];
@@ -93,9 +120,63 @@
         Nav.NavigateTo("", forceLoad: true);
     }
 
+    private AccountDto? account;
+    private string email = "", password = "";
+    private string? accountMessage;
+    private bool accountOk, busyAccount;
+
     protected override async Task OnInitializedAsync()
     {
         regions = await Api.Regions() ?? [];
+        account = await Api.Account();
+        careers = await Api.Careers() ?? [];
+    }
+
+    private async Task LoginAsync()
+    {
+        busyAccount = true;
+        accountMessage = null;
+        if (await Api.Login(email.Trim(), password)) await AfterLogin();
+        else { accountOk = false; accountMessage = "E-mail ou senha incorretos (depois de 5 erros a conta trava por alguns minutos)."; }
+        busyAccount = false;
+    }
+
+    private async Task RegisterAsync()
+    {
+        busyAccount = true;
+        accountMessage = null;
+        var error = await Api.Register(email.Trim(), password);
+        if (error is null && await Api.Login(email.Trim(), password)) await AfterLogin();
+        else { accountOk = false; accountMessage = error ?? "Conta criada, mas não foi possível entrar."; }
+        busyAccount = false;
+    }
+
+    /// <summary>Traz as carreiras deste navegador para a conta e recarrega a lista.</summary>
+    private async Task AfterLogin()
+    {
+        var claim = await Api.Claim();
+        account = await Api.Account();
+        careers = await Api.Careers() ?? [];
+        password = "";
+        accountOk = true;
+        accountMessage = claim.Message;
+    }
+
+    private async Task Logout()
+    {
+        await Api.Logout();
+        account = await Api.Account();
+        careers = await Api.Careers() ?? [];
+        accountOk = true;
+        accountMessage = "Você saiu. As carreiras da conta voltam quando você entrar de novo.";
+    }
+
+    private async Task Delete(CareerSummaryDto c)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", $"Apagar a carreira {c.TeamName}? Isso não pode ser desfeito.")) return;
+        var r = await Api.DeleteCareer(c.Id);
+        accountOk = r.Ok;
+        accountMessage = r.Message;
         careers = await Api.Careers() ?? [];
     }
 

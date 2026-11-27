@@ -28,7 +28,7 @@ public static class Mapping
         var mine = c.Fixtures.Where(f => f.Season == c.Season && (f.TeamA == t.Id || f.TeamB == t.Id)).ToList();
         var next = mine.Where(f => !f.Played && f.Week >= c.Week).OrderBy(f => f.Week).ThenBy(f => f.Id).FirstOrDefault();
         var recent = c.Fixtures.Where(f => f.Played && (f.TeamA == t.Id || f.TeamB == t.Id)).OrderByDescending(f => f.Season).ThenByDescending(f => f.Id).Take(5);
-        var standings = Competition.Standings(c, t.Region).Select(r => r.TeamId).ToList();
+        var standings = Competition.Standings(c, t.Region, t.Division).Select(r => r.TeamId).ToList();
         return new DashboardDto(
             careerId, c.Season, c.Week, Competition.WeekPhase(ctx, c.Week), Ref(c, t.Id), Math.Round(t.Cash), t.WeeklySponsor,
             Economy.WeeklyExpenses(c, t), Math.Round(t.Prestige, 1), Math.Round(c.BoardConfidence), Board.Describe(c.Goal), c.Fired,
@@ -36,7 +36,7 @@ public static class Mapping
             standings.IndexOf(t.Id) + 1, next is null ? null : Fixture(c, next), recent.Select(f => Fixture(c, f)).ToList(),
             c.Inbox.Count(m => !m.Read), c.Inbox.Select(Inbox).Reverse().Take(6).ToList(), c.MetaPatch,
             IncomingOffers.Pending(c).Count(), Sponsors.ChoicePending(ctx, c), Renewal.Expiring(c, t).Count(),
-            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null);
+            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null, t.Division);
     }
 
     public static PlayerDto Player(GameServices g, CareerState c, Player p)

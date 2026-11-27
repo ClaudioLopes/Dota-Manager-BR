@@ -256,6 +256,49 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Conta_TrazCarreirasDoNavegadorESoOLogadoAcessa()
+    {
+        var key = Guid.NewGuid().ToString("N");
+        var browser = Client(key);
+        var created = await (await browser.PostAsJsonAsync("/api/careers", new NewCareerRequest("NA", "Conta Teste", "CTT", "Normal", 3)))
+            .Content.ReadFromJsonAsync<CareerSummaryDto>();
+        var id = created!.Id;
+        Assert.False((await browser.GetFromJsonAsync<AccountDto>("/api/account"))!.LoggedIn);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsync("/api/account/claim", null)).StatusCode);
+
+        var email = $"teste-{Guid.NewGuid():N}@exemplo.test";
+        var weak = await browser.PostAsJsonAsync("/api/auth/register", new CredentialsRequest(email, "curta"));
+        Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+        Assert.True((await browser.PostAsJsonAsync("/api/auth/register", new CredentialsRequest(email, "senha-forte-123"))).IsSuccessStatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await browser.PostAsJsonAsync("/api/auth/login?useCookies=true", new CredentialsRequest(email, "errada-999"))).StatusCode);
+        Assert.True((await browser.PostAsJsonAsync("/api/auth/login?useCookies=true", new CredentialsRequest(email, "senha-forte-123"))).IsSuccessStatusCode);
+        var me = (await browser.GetFromJsonAsync<AccountDto>("/api/account"))!;
+        Assert.True(me.LoggedIn);
+        Assert.Equal(email, me.Email);
+
+        // Logado e ainda sem trazer: a conta está vazia.
+        Assert.Empty((await browser.GetFromJsonAsync<List<CareerSummaryDto>>("/api/careers"))!);
+        var claim = await (await browser.PostAsync("/api/account/claim", null)).Content.ReadFromJsonAsync<CommandResultDto>();
+        Assert.Contains("1 carreira", claim!.Message);
+        Assert.Contains((await browser.GetFromJsonAsync<List<CareerSummaryDto>>("/api/careers"))!, x => x.Id == id);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync($"/api/careers/{id}/dashboard")).StatusCode);
+
+        // Outro navegador com a mesma chave, sem login: a carreira não abre mais.
+        var thief = Client(key);
+        Assert.Equal(HttpStatusCode.NotFound, (await thief.GetAsync($"/api/careers/{id}/dashboard")).StatusCode);
+
+        // Sair: o navegador volta a ser anônimo e não vê a carreira da conta.
+        Assert.True((await browser.PostAsync("/api/account/logout", null)).IsSuccessStatusCode);
+        Assert.False((await browser.GetFromJsonAsync<AccountDto>("/api/account"))!.LoggedIn);
+        Assert.Equal(HttpStatusCode.NotFound, (await browser.GetAsync($"/api/careers/{id}/dashboard")).StatusCode);
+
+        // De volta à conta, apagar a carreira.
+        Assert.True((await browser.PostAsJsonAsync("/api/auth/login?useCookies=true", new CredentialsRequest(email, "senha-forte-123"))).IsSuccessStatusCode);
+        Assert.True((await browser.DeleteAsync($"/api/careers/{id}")).IsSuccessStatusCode);
+        Assert.Empty((await browser.GetFromJsonAsync<List<CareerSummaryDto>>("/api/careers"))!);
+    }
+
+    [Fact]
     public async Task Carreira_IdaEVoltaPeloJson()
     {
         var created = await (await _http.PostAsJsonAsync("/api/careers", new NewCareerRequest("WEU", null, null, "Dificil", 5)))
@@ -264,7 +307,8 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
         var db = scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>();
         var json = db.Careers.Single(r => r.Id == created!.Id).StateJson;
         var back = CareerJson.Deserialize(json);
-        Assert.Equal(48, back.Teams.Count);
+        Assert.Equal(48, back.Teams.Values.Count(t => t.Division == 1));
+        Assert.Equal(8, back.Teams.Values.Count(t => t.Division == 2));
         Assert.Equal(CareerJson.Serialize(back), json);
         var p = back.Players.Values.First();
         Assert.True(p.Attributes.Average([.. DotaManager.Domain.Players.PlayerAttributes.All]) > 1);

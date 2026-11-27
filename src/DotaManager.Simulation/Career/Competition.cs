@@ -13,23 +13,29 @@ public static class Competition
 {
     // ---------- Liga ----------
 
-    /// <summary>Cria as 14 rodadas da liga de cada região (método do círculo; returno espelhado).</summary>
+    /// <summary>
+    /// Cria as 14 rodadas da liga de cada região (método do círculo; returno espelhado) e, onde houver, as da
+    /// segunda divisão, nas mesmas semanas.
+    /// </summary>
     public static void ScheduleSeason(CareerContext ctx, CareerState c)
     {
         var cal = ctx.Config.Calendar;
         foreach (var region in c.Regions)
-        {
-            var teams = c.TeamsIn(region.Code).Select(t => t.Id).OrderBy(id => id).ToList();
-            var rounds = RoundRobin(teams);
-            for (var r = 0; r < rounds.Count; r++)
+            for (var division = 1; division <= SecondDivision.Division; division++)
             {
-                foreach (var (a, b) in rounds[r])
+                var teams = c.TeamsIn(region.Code, division).Select(t => t.Id).OrderBy(id => id).ToList();
+                if (teams.Count < 2) continue;
+                var (type, prefix) = division == 1 ? (TournamentType.Liga, "Liga") : (TournamentType.SegundaDivisao, "D2");
+                var rounds = RoundRobin(teams);
+                for (var r = 0; r < rounds.Count && r < cal.LeagueFirstHalf.Length; r++)
                 {
-                    Add(c, cal.LeagueFirstHalf[r], TournamentType.Liga, region.Code, $"Liga R{r + 1}", a, b, cal.LeagueBestOf);
-                    Add(c, cal.LeagueSecondHalf[r], TournamentType.Liga, region.Code, $"Liga R{r + 8}", b, a, cal.LeagueBestOf);
+                    foreach (var (a, b) in rounds[r])
+                    {
+                        Add(c, cal.LeagueFirstHalf[r], type, region.Code, $"{prefix} R{r + 1}", a, b, cal.LeagueBestOf);
+                        Add(c, cal.LeagueSecondHalf[r], type, region.Code, $"{prefix} R{r + 8}", b, a, cal.LeagueBestOf);
+                    }
                 }
             }
-        }
     }
 
     public static List<List<(int A, int B)>> RoundRobin(IReadOnlyList<int> teams)
@@ -56,10 +62,12 @@ public static class Competition
         return rounds;
     }
 
-    public static IReadOnlyList<StandingRow> Standings(CareerState c, string region)
+    /// <summary>Tabela da liga da região: divisão 1 (liga regional) ou 2 (segunda divisão).</summary>
+    public static IReadOnlyList<StandingRow> Standings(CareerState c, string region, int division = 1)
     {
-        var rows = c.TeamsIn(region).ToDictionary(t => t.Id, t => new int[4]);
-        foreach (var f in c.Fixtures.Where(f => f.Season == c.Season && f.Tournament == TournamentType.Liga && f.Region == region && f.Played))
+        var type = division == 1 ? TournamentType.Liga : TournamentType.SegundaDivisao;
+        var rows = c.TeamsIn(region, division).ToDictionary(t => t.Id, t => new int[4]);
+        foreach (var f in c.Fixtures.Where(f => f.Season == c.Season && f.Tournament == type && f.Region == region && f.Played))
         {
             if (!rows.ContainsKey(f.TeamA) || !rows.ContainsKey(f.TeamB)) continue;
             rows[f.Winner][0]++;

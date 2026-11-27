@@ -89,6 +89,9 @@
     "promotedTeamShift": -0.8,
     "newgenShiftPenalty": 0.7,
     "cheapFreeAgentSalary": 2000,
+    "secondDivisionShift": -1.2,
+    "secondDivisionPrestigeMin": 8,
+    "secondDivisionPrestigeMax": 25,
     "teamNameFirst": [
       "Vortex",
       "Aurora",
@@ -190,6 +193,16 @@
       50000,
       50000
     ],
+    "secondDivisionPrizes": [
+      60000,
+      30000,
+      15000,
+      15000,
+      5000,
+      5000,
+      5000,
+      5000
+    ],
     "prizeShareToPlayers": 0.5,
     "circuitPointsPerSeriesWin": 100,
     "playoffCircuitMultiplier": 2,
@@ -284,7 +297,9 @@
     "prestigeTiQualified": 3,
     "prestigeTiTop8": 8,
     "prestigeTiChampion": 25,
-    "prestigeRegression": 0.1
+    "prestigeRegression": 0.1,
+    "prestigeRelegated": -8,
+    "prestigePromoted": 5
   },
   "aging": {
     "mechanicalUpTo21": 1.2,

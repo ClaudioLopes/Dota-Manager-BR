@@ -24,8 +24,8 @@ public sealed class Api(HttpClient http)
         http.GetFromJsonAsync<List<PlayerDto>>($"api/careers/{id}/players?free={free.ToString().ToLowerInvariant()}" +
             (position is null ? "" : $"&position={position}") + (string.IsNullOrWhiteSpace(search) ? "" : $"&search={Uri.EscapeDataString(search)}"));
 
-    public Task<List<StandingDto>?> Standings(int id, string? region) =>
-        http.GetFromJsonAsync<List<StandingDto>>($"api/careers/{id}/standings" + (region is null ? "" : $"?region={region}"));
+    public Task<List<StandingDto>?> Standings(int id, string? region, int division = 1) =>
+        http.GetFromJsonAsync<List<StandingDto>>($"api/careers/{id}/standings?division={division}" + (region is null ? "" : $"&region={region}"));
 
     public Task<List<FixtureDto>?> Fixtures(int id, bool mine, string? region = null) =>
         http.GetFromJsonAsync<List<FixtureDto>>($"api/careers/{id}/fixtures?mine={mine.ToString().ToLowerInvariant()}" + (region is null ? "" : $"&region={region}"));
@@ -66,6 +66,38 @@ public sealed class Api(HttpClient http)
         http.GetFromJsonAsync<ScoutingDto>($"api/careers/{id}/scouting" + (teamId is null ? "" : $"?teamId={teamId}"));
     public Task<CommandResultDto> Watch(int id, int playerId, bool watch) =>
         Send(watch ? HttpMethod.Post : HttpMethod.Delete, $"api/careers/{id}/scouting/watch/{playerId}", new { });
+    public Task<AccountDto?> Account() => http.GetFromJsonAsync<AccountDto>("api/account");
+
+    /// <summary>Cria a conta. Retorna null se deu certo, ou a mensagem de erro em português.</summary>
+    public async Task<string?> Register(string email, string password)
+    {
+        var r = await http.PostAsJsonAsync("api/auth/register", new CredentialsRequest(email, password));
+        if (r.IsSuccessStatusCode) return null;
+        try
+        {
+            var problem = await r.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            if (problem.TryGetProperty("errors", out var errors))
+                return string.Join(" ", errors.EnumerateObject().Select(e => IdentityError(e.Name)).Distinct());
+        }
+        catch (System.Text.Json.JsonException) { }
+        return "Não foi possível criar a conta.";
+    }
+
+    private static string IdentityError(string code) => code switch
+    {
+        "DuplicateUserName" or "DuplicateEmail" => "Já existe uma conta com este e-mail.",
+        "InvalidEmail" or "InvalidUserName" => "E-mail inválido.",
+        "PasswordTooShort" => "A senha precisa ter pelo menos 8 caracteres.",
+        "PasswordRequiresDigit" => "A senha precisa ter pelo menos um número.",
+        _ => "Não foi possível criar a conta.",
+    };
+
+    public async Task<bool> Login(string email, string password) =>
+        (await http.PostAsJsonAsync("api/auth/login?useCookies=true", new CredentialsRequest(email, password))).IsSuccessStatusCode;
+
+    public Task<CommandResultDto> Claim() => Send(HttpMethod.Post, "api/account/claim", new { });
+    public Task<CommandResultDto> Logout() => Send(HttpMethod.Post, "api/account/logout", new { });
+    public Task<CommandResultDto> DeleteCareer(int id) => Send(HttpMethod.Delete, $"api/careers/{id}", new { });
     public Task<CommandResultDto> MarkRead(int id) => Send(HttpMethod.Post, $"api/careers/{id}/inbox/read", new { });
 
     private async Task<CommandResultDto> Send(HttpMethod method, string url, object body)
@@ -110,6 +142,7 @@ public static class Fmt
     public static string Stage(string s) => s switch
     {
         _ when s.StartsWith("Liga") => s,
+        _ when s.StartsWith("D2 ") => $"Segunda divisão · {s[3..]}",
         "PO-SF1" or "PO-SF2" => "Semifinal regional", "PO-F" => "Final regional",
         "Q-WB1" or "Q-WB2" => "Qualificatório · chave superior", "Q-WBF" => "Qualificatório · final superior",
         "Q-LB1" => "Qualificatório · chave inferior", "Q-LBF" => "Qualificatório · final inferior", "Q-GF" => "Qualificatório · grande final",

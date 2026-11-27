@@ -1,6 +1,6 @@
 # Fly.io (DESIGN.md 9.4): 1 máquina pequena com volume persistente para o SQLite.
 # Troque o nome do app antes do primeiro deploy (precisa ser único no Fly.io). Passo a passo em docs/DEPLOY.md.
-app = "dota-manager-troque-este-nome"
+app = "dota-manager-br"
 primary_region = "gru"
 
 [build]

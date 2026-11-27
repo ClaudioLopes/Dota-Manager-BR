@@ -14,8 +14,8 @@
         {
             <p style="font-size:1.1rem">@finished.Message</p>
             <div class="row">
-                @if (lastReport is { } rid) { <a class="btn" href="@($"c/{Id}/partida/{rid}")">Ver o relatório da partida</a> }
-                <button class="primary big" disabled="@busy" @onclick="Continue">@(busy ? "Continuando…" : "Continuar a semana ▸")</button>
+                @if (lastReport is { } rid) { <a class="btn primary big" href="@($"c/{Id}/assistir/{rid}?continuar=1")">▶ Assistir à partida</a> }
+                <button disabled="@busy" @onclick="Continue">@(busy ? "Continuando…" : "Pular e continuar a semana ▸")</button>
             </div>
         }
         else
@@ -43,7 +43,8 @@
 <div class="panel" style="margin-bottom:1rem">
     <div class="row">
         <span class="turn">Passo @(d.StepIndex + 1) de @d.TotalSteps · fase @d.Phase ·
-            @if (MyTurn) { <span class="gold">sua vez: @(d.CurrentAction == "pick" ? "PICK" : "BAN")</span> }
+            @if (revealing) { <span class="muted">adversário escolhendo…</span> }
+            else if (MyTurn) { <span class="gold">sua vez: @(d.CurrentAction == "pick" ? "PICK" : "BAN")</span> }
             else { <span class="muted">vez do adversário</span> }
         </span>
         <div class="spacer"></div>
@@ -125,7 +126,32 @@
     private CommandResultDto? finished;
     private int? lastReport;
 
-    private bool MyTurn => d is not null && !d.IsComplete && d.CurrentSide == d.HumanSide;
+    private bool MyTurn => d is not null && !d.IsComplete && !revealing && d.CurrentSide == d.HumanSide;
+
+    // Escolhas do adversário aparecem uma de cada vez, como num draft de verdade.
+    private readonly HashSet<int> hiddenBans = [], hiddenPicks = [];
+    private bool revealing;
+    private const int RevealMs = 1100;
+
+    private async Task LoadAndReveal()
+    {
+        var prev = d;
+        var next = await Api.Draft(Id);
+        if (next is null) { d = null; return; }
+        var o = 1 - next.HumanSide;
+        var bans = next.Bans[o].Where(b => prev is null || !prev.Bans[o].Contains(b)).ToList();
+        var picks = next.Picks[o].Where(p => p.HeroId > 0 && (prev is null || prev.Picks[o][p.Slot].HeroId == 0)).Select(p => p.Slot).ToList();
+        hiddenBans.UnionWith(bans);
+        hiddenPicks.UnionWith(picks);
+        d = next;
+        loading = false;
+        if (bans.Count + picks.Count == 0) return;
+        revealing = true;
+        StateHasChanged();
+        foreach (var b in bans) { await Task.Delay(RevealMs); hiddenBans.Remove(b); StateHasChanged(); }
+        foreach (var s in picks) { await Task.Delay(RevealMs); hiddenPicks.Remove(s); StateHasChanged(); }
+        revealing = false;
+    }
     private double ScoreShare => d is null ? 50 : Math.Clamp(50 + (d.Score[0] - d.Score[1]) / 4, 5, 95);
 
     private IEnumerable<DraftHeroDto> Visible => d!.Heroes
@@ -134,7 +160,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        d = await Api.Draft(Id);
+        await LoadAndReveal();
         loading = false;
     }
 
@@ -166,7 +192,7 @@
             d = null;
             return;
         }
-        d = await Api.Draft(Id);
+        await LoadAndReveal();
     }
 
     private async Task Continue()
@@ -178,7 +204,8 @@
         if (r.AwaitingDraft)
         {
             finished = null;
-            d = await Api.Draft(Id);
+            d = null;
+            await LoadAndReveal();
             return;
         }
         Nav.NavigateTo($"c/{Id}");
@@ -193,13 +220,14 @@
             {
                 <div class="pick-slot">
                     <span class="pos">@(p.Slot + 1)</span>
-                    @if (p.HeroId > 0) { <img class="hero-ico lg" src="@p.IconUrl" alt="" /> }
+                    @{ var show = p.HeroId > 0 && !(side != d.HumanSide && hiddenPicks.Contains(p.Slot)); }
+                    @if (show) { <img class="hero-ico lg" src="@p.IconUrl" alt="" /> }
                     else { <span class="hero-ico lg" style="display:inline-block"></span> }
-                    <div><div>@p.Nick</div><div class="small muted">@p.HeroName</div></div>
+                    <div><div>@p.Nick</div><div class="small muted">@(show ? p.HeroName : "")</div></div>
                 </div>
             }
             <div class="bans">
-                @foreach (var b in d.Bans[side])
+                @foreach (var b in d.Bans[side].Where(b => side == d.HumanSide || !hiddenBans.Contains(b)))
                 {
                     var h = d.Heroes.First(x => x.HeroId == b);
                     <img class="hero-ico" src="@h.IconUrl" title="ban: @h.Name" alt="" />

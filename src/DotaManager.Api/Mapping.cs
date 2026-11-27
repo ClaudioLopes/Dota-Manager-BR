@@ -97,7 +97,8 @@ public static class Mapping
             r.DurationMin, r.Kills, [Side(0), Side(1)], [r.BansHeroIds[0], r.BansHeroIds[1]],
             [r.BansHeroIds[0].Select(g.HeroName).ToList(), r.BansHeroIds[1].Select(g.HeroName).ToList()],
             r.DraftScore, r.FirstPickSide, r.KeyFactor, r.Factors,
-            r.Events.Select(e => new ReportEventDto(e.Clock, e.Kind, e.Side, e.Text)).ToList());
+            r.Events.Select(e => new ReportEventDto(e.Clock, e.Kind, e.Side, e.Text, e.Minute, e.KillsR, e.KillsD, e.NetWorth)).ToList(),
+            r.DraftLog.Select(x => new DraftLogDto(x.Side, x.IsPick, x.HeroId, g.HeroName(x.HeroId), g.HeroImage(x.HeroId), g.HeroIcon(x.HeroId), x.Slot)).ToList());
     }
 
     public static LiveDraftDto LiveDraft(GameServices g, CareerState c, DraftEngine engine)

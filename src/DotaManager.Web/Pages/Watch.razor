@@ -1,0 +1,221 @@
+@page "/c/{Id:int}/assistir/{ReportId:int}"
+@implements IDisposable
+@inject Api Api
+@inject NavigationManager Nav
+
+<PageTitle>Ao vivo · Dota Manager</PageTitle>
+
+@if (r is null) { <p class="muted">Carregando…</p> return; }
+
+<section class="panel" style="margin-bottom:1rem">
+    <div class="muted small" style="text-align:center">@Fmt.Stage(r.Stage) · jogo @r.GameNumber · @(phase == Phase.Draft ? "draft" : Fmt.Clock(minute))</div>
+    <div class="scoreboard">
+        <div><div class="side-r" style="font-size:1.3rem;font-weight:700">@r.Radiant.Name</div><div class="muted small">Radiant @(phase == Phase.End && r.WinnerTeamId == r.Radiant.Id ? "· VITÓRIA" : "")</div></div>
+        <div class="kills">
+            @if (phase == Phase.Draft) { <span class="muted">x</span> }
+            else if (!hasScore && phase != Phase.End) { <span class="muted small">placar no fim</span> }
+            else { <span class="side-r">@kills[0]</span> <span class="muted">–</span> <span class="side-d">@kills[1]</span> }
+        </div>
+        <div><div class="side-d" style="font-size:1.3rem;font-weight:700">@r.Dire.Name</div><div class="muted small">Dire @(phase == Phase.End && r.WinnerTeamId == r.Dire.Id ? "· VITÓRIA" : "")</div></div>
+    </div>
+    @if (phase != Phase.Draft && hasScore)
+    {
+        <div class="row small muted" style="margin-top:.4rem"><span>Ouro</span><div class="spacer"></div><span class="@(netWorth >= 0 ? "side-r" : "side-d")">@(netWorth >= 0 ? r.Radiant.Name : r.Dire.Name) +@Fmt.Num(Math.Abs(netWorth) / 1000, "0.0")k</span></div>
+        <div class="scorebar"><div class="r" style="width:@(NwShare)%"></div><div class="d" style="width:@(100 - NwShare)%"></div></div>
+    }
+    @if (phase == Phase.End) { <div class="keyfactor">@r.KeyFactor</div> }
+    <div class="row" style="margin-top:.8rem;justify-content:center">
+        @if (phase != Phase.End)
+        {
+            <button @onclick="TogglePause">@(paused ? "▶ Continuar" : "❚❚ Pausar")</button>
+            @foreach (var s in Speeds)
+            {
+                var sp = s;
+                <button class="@(speed == sp ? "primary" : "")" @onclick="@(() => speed = sp)">@(sp)x</button>
+            }
+            @if (phase == Phase.Draft) { <button @onclick="SkipDraft">Pular draft</button> }
+            <button @onclick="SkipToEnd">Ir para o fim</button>
+        }
+        else
+        {
+            <a class="btn" href="@($"c/{Id}/partida/{ReportId}")">Relatório completo</a>
+            <button @onclick="Restart">Assistir de novo</button>
+            @if (Continue) { <button class="primary" disabled="@busy" @onclick="ContinueWeek">@(busy ? "Continuando…" : "Continuar a semana ▸")</button> }
+            else { <a class="btn" href="@($"c/{Id}")">Painel</a> }
+        }
+    </div>
+    @if (error is not null) { <div class="msg err">@error</div> }
+</section>
+
+@if (phase == Phase.Draft)
+{
+    var step = r.DraftLog![Math.Min(draftStep, r.DraftLog.Count - 1)];
+    <div class="panel" style="margin-bottom:1rem;text-align:center">
+        @if (draftStep == 0) { <span class="muted">O draft vai começar…</span> }
+        else
+        {
+            var last = r.DraftLog[draftStep - 1];
+            <span>Passo @draftStep de @r.DraftLog.Count: <b class="@(last.Side == 0 ? "side-r" : "side-d")">@(last.Side == 0 ? r.Radiant.Name : r.Dire.Name)</b> @(last.IsPick ? "escolhe" : "bane") <b>@last.HeroName</b>@(last.IsPick ? $" para {r.Players[last.Side][last.Slot].Nick}" : "")</span>
+        }
+    </div>
+    <div class="grid g2">
+        @for (var s = 0; s < 2; s++)
+        {
+            var side = s;
+            <section class="panel">
+                <h3 class="@(side == 0 ? "side-r" : "side-d")">@(side == 0 ? r.Radiant.Name : r.Dire.Name)</h3>
+                @for (var slot = 0; slot < 5; slot++)
+                {
+                    var pick = Shown.FirstOrDefault(x => x.IsPick && x.Side == side && x.Slot == slot);
+                    <div class="pick-slot @(pick is not null && pick == LastShown ? "fresh" : "")">
+                        <span class="pos">@(slot + 1)</span>
+                        @if (pick is not null) { <img class="hero-ico lg" src="@pick.IconUrl" alt="" /> }
+                        else { <span class="hero-ico lg" style="display:inline-block"></span> }
+                        <div><div>@r.Players[side][slot].Nick</div><div class="small muted">@pick?.HeroName</div></div>
+                    </div>
+                }
+                <div class="bans">
+                    @foreach (var b in Shown.Where(x => !x.IsPick && x.Side == side))
+                    {
+                        <img class="hero-ico" src="@b.IconUrl" title="ban: @b.HeroName" alt="" />
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+else
+{
+    <section class="panel">
+        <h2>Narração</h2>
+        <div class="timeline live">
+            @if (shownEvents == 0) { <p class="muted">Os times saem da base…</p> }
+            @for (var i = shownEvents - 1; i >= 0; i--)
+            {
+                var e = r.Events[i];
+                <div class="ev s@(e.Side) @(Big(e.Kind) ? "big" : "") @(i == shownEvents - 1 ? "fresh" : "")"><span class="t">@e.Clock</span><span class="x">@e.Text</span></div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [Parameter] public int ReportId { get; set; }
+    /// <summary>Veio do draft ao vivo: no fim, o botão continua a semana.</summary>
+    [SupplyParameterFromQuery(Name = "continuar")] public int? ContinueFlag { get; set; }
+
+    private enum Phase { Draft, Game, End }
+    private static readonly int[] Speeds = [1, 2, 4, 8];
+
+    private MatchReportDto? r;
+    private Phase phase;
+    private int draftStep, shownEvents, speed = 1;
+    private double minute, draftClock, netWorth;
+    private int[] kills = [0, 0];
+    private bool paused, hasScore, busy;
+    private string? error;
+    private CancellationTokenSource? loop;
+
+    private bool Continue => ContinueFlag == 1;
+    private IEnumerable<DraftLogDto> Shown => r!.DraftLog!.Take(draftStep);
+    private DraftLogDto? LastShown => draftStep > 0 ? r!.DraftLog![draftStep - 1] : null;
+    private double NwShare => Math.Clamp(50 + netWorth / 400, 5, 95);
+
+    // Ritmo: 1 passo do draft a cada 1,4 s e 1 minuto de jogo a cada 1,5 s na velocidade 1x.
+    private const double DraftStepSeconds = 1.4;
+    private const double GameMinutesPerSecond = 1 / 1.5;
+    private const int TickMs = 200;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        r = await Api.Report(Id, ReportId);
+        if (r is null) return;
+        // Placar ao vivo só existe em relatórios gravados depois desta versão.
+        hasScore = r.Events.Any(e => e.KillsR + e.KillsD > 0);
+        Restart();
+    }
+
+    private void Restart()
+    {
+        phase = r!.DraftLog is { Count: > 0 } ? Phase.Draft : Phase.Game;
+        draftStep = shownEvents = 0;
+        minute = draftClock = netWorth = 0;
+        kills = [0, 0];
+        paused = false;
+        loop?.Cancel();
+        loop = new CancellationTokenSource();
+        _ = Run(loop.Token);
+    }
+
+    private async Task Run(CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested && phase != Phase.End)
+            {
+                await Task.Delay(TickMs, ct);
+                if (paused) continue;
+                Tick(TickMs / 1000.0 * speed);
+                StateHasChanged();
+            }
+        }
+        catch (TaskCanceledException) { }
+    }
+
+    private void Tick(double seconds)
+    {
+        if (phase == Phase.Draft)
+        {
+            draftClock += seconds;
+            draftStep = Math.Min(r!.DraftLog!.Count, (int)(draftClock / DraftStepSeconds));
+            // Uma pausa curta com o draft completo antes de o jogo começar.
+            if (draftClock >= (r.DraftLog.Count + 1.5) * DraftStepSeconds) phase = Phase.Game;
+            return;
+        }
+        minute = Math.Min(r!.DurationMin, minute + seconds * GameMinutesPerSecond);
+        while (shownEvents < r.Events.Count && r.Events[shownEvents].Minute <= minute)
+        {
+            var e = r.Events[shownEvents++];
+            if (!hasScore) continue;
+            // Os eventos da fase de rotas são narrados juntos no minuto 10; o placar nunca volta para trás.
+            kills = [Math.Max(kills[0], e.KillsR), Math.Max(kills[1], e.KillsD)];
+            netWorth = e.NetWorth;
+        }
+        if (minute >= r.DurationMin) End();
+    }
+
+    private void End()
+    {
+        phase = Phase.End;
+        minute = r!.DurationMin;
+        shownEvents = r.Events.Count;
+        draftStep = r.DraftLog?.Count ?? 0;
+        kills = [r.Kills[0], r.Kills[1]];
+        if (hasScore && r.Events.Count > 0) netWorth = r.Events[^1].NetWorth;
+        loop?.Cancel();
+    }
+
+    private void TogglePause() => paused = !paused;
+
+    private void SkipDraft()
+    {
+        draftStep = r!.DraftLog!.Count;
+        phase = Phase.Game;
+    }
+
+    private void SkipToEnd() => End();
+
+    private async Task ContinueWeek()
+    {
+        busy = true;
+        var (res, err) = await Api.Advance(Id);
+        busy = false;
+        if (res is null) { error = err; return; }
+        Nav.NavigateTo(res.AwaitingDraft ? $"c/{Id}/draft" : $"c/{Id}");
+    }
+
+    private static bool Big(string kind) => kind is "Teamfight" or "Roshan" or "Barracks" or "Ancient" or "FirstBlood" or "Buyback";
+
+    public void Dispose() => loop?.Cancel();
+}

@@ -125,7 +125,8 @@ public static class SeriesPlayer
             FirstPickSide = d.FirstPickSide,
             KeyFactor = r.KeyFactor.Sentence,
             Factors = r.Factors.RadiantImpact.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
-            Events = r.Events.Select(e => new ReportEvent(e.Minute, e.Clock, e.Kind.ToString(), e.Side, e.Text)).ToList(),
+            Events = r.Events.Select(e => new ReportEvent(e.Minute, e.Clock, e.Kind.ToString(), e.Side, e.Text, e.Score[0], e.Score[1], Math.Round(e.NetWorthDiff))).ToList(),
+            DraftLog = d.Log.Select(a => new DraftLogEntry(a.Side, a.IsPick, ctx.Meta.HeroIds[a.HeroIndex], a.IsPick ? a.Slot : -1)).ToList(),
         };
     }
 

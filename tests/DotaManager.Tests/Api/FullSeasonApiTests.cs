@@ -144,12 +144,32 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
         Assert.StartsWith("Fator decisivo", report.KeyFactor);
         Assert.Equal(5, report.Players[0].Count);
 
+        // Assistir ao vivo: o draft na ordem em que aconteceu e o placar a cada evento narrado.
+        Assert.NotNull(report.DraftLog);
+        Assert.Equal(10, report.DraftLog.Count(x => x.IsPick));
+        Assert.Equal(report.DraftLog.Count(x => !x.IsPick), report.Bans[0].Count + report.Bans[1].Count);
+        for (var s = 0; s < 2; s++)
+            for (var slot = 0; slot < 5; slot++)
+                Assert.Equal(report.Players[s][slot].HeroId, report.DraftLog.Single(x => x.IsPick && x.Side == s && x.Slot == slot).HeroId);
+        Assert.True(report.Events.Zip(report.Events.Skip(1)).All(p => p.First.Minute <= p.Second.Minute));
+        Assert.Contains(report.Events, e => e.KillsR + e.KillsD > 0);
+        Assert.All(report.Events, e => Assert.True(e.KillsR <= report.Kills[0] && e.KillsD <= report.Kills[1]));
+
         // Tabela e TI da temporada que passou já foram para o histórico; a nova tabela começa zerada.
         var standings = await Get<List<StandingDto>>($"{root}/standings");
         Assert.Equal(8, standings.Count);
         var inbox = await Get<List<InboxDto>>($"{root}/inbox");
         Assert.Contains(inbox, m => m.Title.Contains("vence o The International"));
         Assert.Contains(inbox, m => m.Kind == "Patch" && m.Title.StartsWith("Patch 7.43"));
+
+        // Ler uma mensagem marca só ela como lida.
+        var unread = inbox.Where(m => !m.Read).ToList();
+        Assert.True(unread.Count >= 2);
+        Assert.True((await Send(HttpMethod.Post, $"{root}/inbox/{unread[0].Index}/read", new { })).Ok);
+        var after = await Get<List<InboxDto>>($"{root}/inbox");
+        Assert.True(after.Single(m => m.Index == unread[0].Index).Read);
+        Assert.False(after.Single(m => m.Index == unread[1].Index).Read);
+        Assert.False((await Send(HttpMethod.Post, $"{root}/inbox/99999/read", new { })).Ok);
 
         // A carreira salva sobrevive a um recarregamento do banco.
         Assert.Contains(await Get<List<CareerSummaryDto>>("/api/careers"), x => x.Id == id && x.Season == 2);

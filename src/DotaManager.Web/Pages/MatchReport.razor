@@ -5,6 +5,8 @@
 
 @if (r is null) { <p class="muted">Carregando…</p> return; }
 
+<div class="row" style="margin-bottom:.6rem"><div class="spacer"></div><a class="btn" href="@($"c/{Id}/assistir/{ReportId}")">▶ Assistir ao vivo</a></div>
+
 <section class="panel" style="margin-bottom:1rem">
     <div class="muted small" style="text-align:center">@Fmt.Stage(r.Stage) · jogo @r.GameNumber · temporada @r.Season, semana @r.Week · @Fmt.Clock(r.DurationMin)</div>
     <div class="scoreboard">

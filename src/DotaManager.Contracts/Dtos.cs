@@ -67,7 +67,9 @@ public sealed record TiDto(
     int Season, IReadOnlyList<TeamRefDto> Qualified, IReadOnlyList<SwissRecordDto> Swiss, IReadOnlyList<FixtureDto> Fixtures,
     IReadOnlyDictionary<int, int> Placements);
 
-public sealed record ReportEventDto(string Clock, string Kind, int Side, string Text);
+public sealed record ReportEventDto(string Clock, string Kind, int Side, string Text, double Minute = 0, int KillsR = 0, int KillsD = 0, double NetWorth = 0);
+
+public sealed record DraftLogDto(int Side, bool IsPick, int HeroId, string HeroName, string ImgUrl, string IconUrl, int Slot);
 
 public sealed record ReportPlayerDto(string Nick, int HeroId, string HeroName, string IconUrl, int Kills, int Deaths);
 
@@ -75,7 +77,7 @@ public sealed record MatchReportDto(
     int Id, int FixtureId, int GameNumber, int Season, int Week, string Stage, TeamRefDto Radiant, TeamRefDto Dire,
     int WinnerTeamId, double DurationMin, int[] Kills, IReadOnlyList<ReportPlayerDto>[] Players,
     IReadOnlyList<int>[] Bans, IReadOnlyList<string>[] BanNames, double[] DraftScore, int FirstPickSide, string KeyFactor,
-    IReadOnlyDictionary<string, double> Factors, IReadOnlyList<ReportEventDto> Events);
+    IReadOnlyDictionary<string, double> Factors, IReadOnlyList<ReportEventDto> Events, IReadOnlyList<DraftLogDto>? DraftLog = null);
 
 public sealed record DraftHeroDto(
     int HeroId, string Name, string ImgUrl, string IconUrl, string Tier, double Power, int[] ViablePositions, bool Available,

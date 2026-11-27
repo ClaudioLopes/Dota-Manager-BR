@@ -226,9 +226,15 @@ public sealed record MatchReport
     public string KeyFactor { get; init; } = "";
     public Dictionary<string, double> Factors { get; init; } = [];
     public List<ReportEvent> Events { get; init; } = [];
+    /// <summary>Ordem do draft (bans e picks), para reprisar ao vivo. Vazia em relatórios antigos.</summary>
+    public List<DraftLogEntry> DraftLog { get; init; } = [];
 }
 
-public sealed record ReportEvent(double Minute, string Clock, string Kind, int Side, string Text);
+/// <summary>Evento narrado. KillsR/KillsD e NetWorth: placar e vantagem de ouro do Radiant naquele momento (0 em relatórios antigos).</summary>
+public sealed record ReportEvent(double Minute, string Clock, string Kind, int Side, string Text, int KillsR = 0, int KillsD = 0, double NetWorth = 0);
+
+/// <summary>Um passo do draft: lado, pick ou ban, herói (id do OpenDota) e posição (-1 no ban).</summary>
+public sealed record DraftLogEntry(int Side, bool IsPick, int HeroId, int Slot);
 
 public sealed record InboxMessage(int Season, int Week, InboxKind Kind, string Title, string Body)
 {

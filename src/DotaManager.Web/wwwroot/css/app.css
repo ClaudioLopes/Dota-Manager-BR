@@ -69,8 +69,8 @@ h3 { font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-s
 button, .btn { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); padding: .45rem .9rem; border-radius: 4px; }
 button:hover:not(:disabled) { border-color: var(--muted); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-button.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
-button.primary:hover:not(:disabled) { background: #d84a36; }
+button.primary, .btn.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+button.primary:hover:not(:disabled), .btn.primary:hover { background: #d84a36; }
 button.big { padding: .75rem 1.6rem; font-size: 1.05rem; }
 button.link { background: none; border: none; color: var(--gold); padding: 0; }
 input, select { font: inherit; background: #0f1318; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .55rem; }
@@ -153,6 +153,18 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: .75rem; top: .5rem; }
 
 .code { font-family: ui-monospace, Consolas, monospace; font-size: .95rem; padding: .35rem .6rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; word-break: break-all; }
+
+/* Inbox: mensagem abre ao clicar. */
+.inbox-item.clickable { cursor: pointer; }
+.inbox-item.clickable:hover { background: var(--panel-2); }
+.inbox-item .body { margin-top: .5rem; color: var(--text); font-size: .92rem; }
+.inbox-item.open .title { color: var(--text); }
+.dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+
+/* Assistir ao vivo. */
+.fresh { animation: fresh 1.2s ease-out; }
+@keyframes fresh { from { background: #2a2414; } to { background: transparent; } }
+.timeline.live { max-height: 60vh; }
 
 /* Celular: menu em duas linhas (marca em cima, abas roláveis na largura toda), menos respiro nas bordas. */
 @media (max-width: 640px) {

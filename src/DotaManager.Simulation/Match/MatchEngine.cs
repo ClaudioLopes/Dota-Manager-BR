@@ -796,7 +796,7 @@ public static class MatchEngine
             if (_narrator is null) return;
             vars["time"] = _teams[side].Name;
             vars["enemy"] = _teams[1 - side].Name;
-            _events.Add(new MatchEvent(t, kind, side, _narrator.Line(kind, vars)));
+            _events.Add(new MatchEvent(t, kind, side, _narrator.Line(kind, vars)) { Score = [_teamKills[0], _teamKills[1]], NetWorthDiff = _nwDiff });
         }
 
         private MatchResult BuildResult()

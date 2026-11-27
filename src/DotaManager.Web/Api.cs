@@ -98,6 +98,7 @@ public sealed class Api(HttpClient http)
     public Task<CommandResultDto> Claim() => Send(HttpMethod.Post, "api/account/claim", new { });
     public Task<CommandResultDto> Logout() => Send(HttpMethod.Post, "api/account/logout", new { });
     public Task<CommandResultDto> DeleteCareer(int id) => Send(HttpMethod.Delete, $"api/careers/{id}", new { });
+    public Task<CommandResultDto> MarkOneRead(int id, int index) => Send(HttpMethod.Post, $"api/careers/{id}/inbox/{index}/read", new { });
     public Task<CommandResultDto> MarkRead(int id) => Send(HttpMethod.Post, $"api/careers/{id}/inbox/read", new { });
 
     private async Task<CommandResultDto> Send(HttpMethod method, string url, object body)

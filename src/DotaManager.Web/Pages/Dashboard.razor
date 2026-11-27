@@ -66,8 +66,11 @@
                 }
                 @if (last.HumanReportIds.Count > 0)
                 {
-                    <p class="small">Relatórios:
-                        @foreach (var rid in last.HumanReportIds) { <a href="@($"c/{Id}/partida/{rid}")">jogo @(rid % 10)</a><text> · </text> }
+                    <p class="small">Seus jogos:
+                        @foreach (var rid in last.HumanReportIds)
+                        {
+                            <span class="pill" style="margin-right:.4rem">jogo @(rid % 10): <a href="@($"c/{Id}/assistir/{rid}")">▶ assistir</a> · <a href="@($"c/{Id}/partida/{rid}")">relatório</a></span>
+                        }
                     </p>
                 }
             </section>

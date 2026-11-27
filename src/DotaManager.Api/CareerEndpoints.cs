@@ -271,6 +271,14 @@ public static partial class CareerEndpoints
         c.MapGet("/inbox", (int careerId, HttpContext http, ICareerStore s, CancellationToken ct) =>
             Read(http, s, careerId, ct, career => career.Inbox.Select(Mapping.Inbox).Reverse().ToList()));
 
+        c.MapPost("/inbox/{index:int}/read", (int careerId, int index, HttpContext http, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career =>
+            {
+                if (index < 0 || index >= career.Inbox.Count) return CommandResult.Fail("Mensagem não existe.");
+                career.Inbox[index].Read = true;
+                return CommandResult.Success();
+            }));
+
         c.MapPost("/inbox/read", (int careerId, HttpContext http, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career =>
             {

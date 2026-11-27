@@ -41,6 +41,10 @@ public enum MatchEventKind
 
 public sealed record MatchEvent(double Minute, MatchEventKind Kind, int Side, string Text)
 {
+    /// <summary>Abates de cada lado e vantagem de ouro do Radiant no momento do evento (para assistir a partida ao vivo).</summary>
+    public int[] Score { get; init; } = [0, 0];
+    public double NetWorthDiff { get; init; }
+
     public string Clock => $"[{(int)Minute:00}:{(int)((Minute - Math.Floor(Minute)) * 60):00}]";
     public override string ToString() => $"{Clock} {Text}";
 }

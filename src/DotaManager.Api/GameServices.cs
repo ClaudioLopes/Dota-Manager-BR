@@ -96,4 +96,5 @@ public sealed class GameServices(IServiceScopeFactory scopes, string dataDir, Me
     public HeroMeta? Hero(int heroId) => _heroes.GetValueOrDefault(heroId);
     public string HeroName(int heroId) => _heroes.TryGetValue(heroId, out var h) ? h.Name : $"#{heroId}";
     public string HeroIcon(int heroId) => _heroes.TryGetValue(heroId, out var h) ? h.IconUrl : "";
+    public string HeroImage(int heroId) => _heroes.TryGetValue(heroId, out var h) ? h.ImgUrl : "";
 }

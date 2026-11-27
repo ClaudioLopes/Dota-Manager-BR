@@ -6,17 +6,24 @@
 <div class="row" style="margin-bottom:1rem">
     <h1>Inbox</h1>
     <div class="spacer"></div>
+    <label class="small" style="display:flex;flex-direction:row;align-items:center;gap:.35rem"><input type="checkbox" @bind="onlyUnread" style="width:auto" /> Só não lidas</label>
     <button @onclick="MarkAll">Marcar tudo como lido</button>
 </div>
 
 <section class="panel">
-    @if (messages.Count == 0) { <p class="muted">Nada por aqui ainda.</p> }
-    @foreach (var m in messages)
+    @if (!Visible.Any()) { <p class="muted">@(onlyUnread ? "Nenhuma mensagem não lida." : "Nada por aqui ainda.")</p> }
+    @foreach (var m in Visible)
     {
-        <div class="inbox-item @(m.Read ? "" : "unread")">
-            <div class="muted small">Temporada @m.Season, semana @m.Week · @m.Kind</div>
-            <div class="title">@m.Title</div>
-            @if (!string.IsNullOrWhiteSpace(m.Body)) { <div class="small muted">@m.Body</div> }
+        var msg = m;
+        var open = openIndex == m.Index;
+        <div class="inbox-item clickable @(m.Read ? "" : "unread") @(open ? "open" : "")" @onclick="@(() => Toggle(msg))">
+            <div class="row">
+                @if (!m.Read) { <span class="dot" title="não lida"></span> }
+                <div class="title">@m.Title</div>
+                <div class="spacer"></div>
+                <span class="muted small">T@(m.Season) · sem. @m.Week · @m.Kind</span>
+            </div>
+            @if (open) { <div class="body">@(string.IsNullOrWhiteSpace(m.Body) ? "Sem mais detalhes." : m.Body)</div> }
         </div>
     }
 </section>
@@ -24,8 +31,23 @@
 @code {
     [Parameter] public int Id { get; set; }
     private List<InboxDto> messages = [];
+    private int? openIndex;
+    private bool onlyUnread;
+
+    // Ao filtrar só as não lidas, a mensagem aberta continua visível mesmo depois de marcada como lida.
+    private IEnumerable<InboxDto> Visible => messages.Where(m => !onlyUnread || !m.Read || m.Index == openIndex);
 
     protected override async Task OnParametersSetAsync() => messages = await Api.Inbox(Id) ?? [];
+
+    /// <summary>Abre (ou fecha) a mensagem; abrir marca como lida.</summary>
+    private async Task Toggle(InboxDto m)
+    {
+        openIndex = openIndex == m.Index ? null : m.Index;
+        if (openIndex is null || m.Read) return;
+        var i = messages.IndexOf(m);
+        messages[i] = m with { Read = true };
+        await Api.MarkOneRead(Id, m.Index);
+    }
 
     private async Task MarkAll()
     {

@@ -31,6 +31,10 @@ public sealed class CareerContext(
     public TeamStyles? Styles { get; } = styles;
 
     public double Overall(Player p, int? position = null) => Weights.Overall(p.Attributes, position ?? p.Position);
+
+    /// <summary>Mesmo jogo com outro snapshot do meta (cada carreira fica no patch dela até a virada).</summary>
+    public CareerContext WithMeta(MetaContext meta) =>
+        new(meta, Balance, Config, DraftOrder, Weights, Archetypes, Names, ReservedNicks, Styles);
 }
 
 /// <summary>Valor de mercado, salário e lançamentos financeiros (seção 8).</summary>

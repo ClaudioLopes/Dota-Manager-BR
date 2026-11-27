@@ -13,17 +13,37 @@ public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> 
     public DbSet<CareerRecord> Careers => Set<CareerRecord>();
 
     /// <summary>
-    /// EnsureCreated não adiciona tabela nova a um banco que já existe (o de quem rodou a Fase 1): cria a de carreiras
-    /// se faltar. Com o esquema estável, migrations do EF entram no deploy (Fase 5).
+    /// Aplica as migrations. Um banco antigo criado por EnsureCreated (Fases 1–4, sem histórico de migrations) é
+    /// copiado para *.legacy-AAAAMMDD.db e recriado: o meta volta do seed e o esquema passa a ser versionado.
+    /// Retorna o caminho da cópia, se houve.
     /// </summary>
-    public async Task EnsureCareerTableAsync(CancellationToken ct = default) =>
-        await Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS "Careers" (
-                "Id" INTEGER NOT NULL CONSTRAINT "PK_Careers" PRIMARY KEY AUTOINCREMENT,
-                "Name" TEXT NOT NULL, "TeamName" TEXT NOT NULL, "Region" TEXT NOT NULL,
-                "Season" INTEGER NOT NULL, "Week" INTEGER NOT NULL,
-                "CreatedAt" INTEGER NOT NULL, "UpdatedAt" INTEGER NOT NULL, "StateJson" TEXT NOT NULL)
-            """, ct);
+    public async Task<string?> MigrateAsync(CancellationToken ct = default)
+    {
+        string? backup = null;
+        var conn = Database.GetDbConnection();
+        // Só fecha se fui eu que abri: fechar uma conexão em memória que já vinha aberta apaga o banco.
+        var openedHere = conn.State != System.Data.ConnectionState.Open;
+        if (openedHere) await conn.OpenAsync(ct);
+        int Count(string table)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{table}'";
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+        var legacy = Count("MetaSnapshots") > 0 && Count("__EFMigrationsHistory") == 0;
+        var file = conn.DataSource;
+        if (openedHere) await conn.CloseAsync();
+
+        if (legacy && !string.IsNullOrEmpty(file) && File.Exists(file))
+        {
+            backup = Path.ChangeExtension(file, $".legacy-{DateTime.UtcNow:yyyyMMddHHmmss}.db");
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            File.Copy(file, backup);
+            await Database.EnsureDeletedAsync(ct);
+        }
+        await Database.MigrateAsync(ct);
+        return backup;
+    }
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -58,6 +78,8 @@ public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> 
         {
             e.ToTable("Careers");
             e.HasKey(x => x.Id);
+            e.HasIndex(x => x.OwnerKey);
+            e.Property(x => x.OwnerKey).HasMaxLength(64);
             e.Property(x => x.CreatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
             e.Property(x => x.UpdatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
         });

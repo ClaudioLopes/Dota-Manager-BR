@@ -23,7 +23,7 @@ public static class Mapping
 
     public static DashboardDto Dashboard(GameServices g, CareerState c, int careerId)
     {
-        var ctx = g.Ctx;
+        var ctx = g.ContextFor(c);
         var t = c.HumanTeam;
         var mine = c.Fixtures.Where(f => f.Season == c.Season && (f.TeamA == t.Id || f.TeamB == t.Id)).ToList();
         var next = mine.Where(f => !f.Played && f.Week >= c.Week).OrderBy(f => f.Week).ThenBy(f => f.Id).FirstOrDefault();
@@ -39,7 +39,7 @@ public static class Mapping
 
     public static PlayerDto Player(GameServices g, CareerState c, Player p)
     {
-        var ctx = g.Ctx;
+        var ctx = g.ContextFor(c);
         var team = c.TeamOf(p.Id);
         var contract = c.Contracts.GetValueOrDefault(p.Id);
         // Potencial escondido (seção 5.5): faixa larga para quem é de fora, estreita para o próprio elenco.
@@ -84,7 +84,7 @@ public static class Mapping
     public static LiveDraftDto LiveDraft(GameServices g, CareerState c, DraftEngine engine)
     {
         var live = c.LiveGame!;
-        var meta = g.Ctx.Meta;
+        var meta = g.ContextFor(c).Meta;
         var f = c.Fixtures.First(x => x.Id == live.FixtureId);
         var humanLineup = (live.HumanSide == 0 ? live.RadiantLineup : live.DireLineup).Select(id => c.Players[id]).ToArray();
         int[][] lineups = [live.RadiantLineup, live.DireLineup];
@@ -111,7 +111,7 @@ public static class Mapping
         var (winsA, winsB) = (f.WinsA, f.WinsB);
         return new LiveDraftDto(
             f.Id, live.GameNumber, f.Stage, live.HumanSide, Ref(c, live.RadiantTeamId), Ref(c, live.DireTeamId), live.FirstPickSide,
-            engine.StepIndex, g.Ctx.DraftOrder.Count, complete ? -1 : engine.CurrentSide, step is null ? "" : step.IsPick ? "pick" : "ban",
+            engine.StepIndex, g.ContextFor(c).DraftOrder.Count, complete ? -1 : engine.CurrentSide, step is null ? "" : step.IsPick ? "pick" : "ban",
             step?.Phase ?? 3, complete,
             [result.Bans[0].Select(h => meta.HeroIds[h]).ToList(), result.Bans[1].Select(h => meta.HeroIds[h]).ToList()],
             [Picks(0), Picks(1)], suggestions, [Math.Round(result.Score[0], 1), Math.Round(result.Score[1], 1)], heroes,

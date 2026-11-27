@@ -26,7 +26,9 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
 - dotnet run --project src/DotaManager.Api --urls http://localhost:5199 --Meta:SyncEnabled=false   (o jogo: API + front Blazor na mesma origem; abra http://localhost:5199)
 
 ## Estado
-- Fases 0 a 4 implementadas (MVP jogável no navegador). Próxima: Fase 5 (deploy no Fly.io, backup, balanceamento com partidas reais do jogador).
+- Fases 0 a 5 implementadas. Deploy pronto (Dockerfile, fly.toml, docs/DEPLOY.md), falta o dono rodar `flyctl deploy` na conta dele. Balanceamento com base nas partidas jogadas fica para depois de jogar.
+- Fase 5: migrations do EF (Persistence/Migrations; banco antigo sem histórico é copiado para *.legacy-*.db e recriado); carreira pertence a uma chave de navegador (cabeçalho X-Owner-Key, gerada no localStorage pelo front); cada carreira guarda MetaSnapshotId e só adota o snapshot mais recente na virada (GameServices.ApplyLatestMeta, com notícia de patch e familiaridade 40); backup diário com VACUUM INTO (Backup:Path, últimos 7); /healthz; job do meta checa também 1 min após subir (a máquina do Fly dorme).
+- Nova migration: dotnet-ef migrations add Nome -p src/DotaManager.Infrastructure -s src/DotaManager.Infrastructure -o Persistence/Migrations
 - Fase 4: Api serve o Blazor WASM (UseBlazorFrameworkFiles) e os endpoints da seção 9.3 (CareerEndpoints.cs). DTOs em DotaManager.Contracts (o front não referencia o motor).
 - Carreira persistida como um documento JSON por linha (tabela Careers, EfCareerStore com cache em memória e trava por carreira), não nas tabelas relacionais da seção 9.2. A tabela é criada com CREATE TABLE IF NOT EXISTS; trocar por migrations do EF no deploy.
 - Semana retomável: CareerEngine.AdvanceWeek abre a semana (decisões, treino), joga, e com interferência "AoVivo" pausa no jogo do humano (Career.LiveGame + Career.PendingWeek salvos). ApplyLiveAction aplica a escolha, o capitão adversário responde e, no fim do draft, o jogo é simulado. Cada jogo tem seed próprio (carreira, série, jogo), então a pausa não muda o resultado.

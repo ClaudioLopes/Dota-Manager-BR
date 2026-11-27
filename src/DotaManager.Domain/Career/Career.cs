@@ -19,6 +19,11 @@ public sealed class Career
     public SeasonGoal Goal { get; set; }
     public bool Fired { get; set; }
     public string MetaPatch { get; set; } = "";
+    /// <summary>
+    /// Snapshot do meta que esta carreira usa. Patch novo só entra na virada de temporada (seção 3.5): a carreira
+    /// nunca muda de meta no meio de uma temporada, mesmo que o job de sync traga dados novos.
+    /// </summary>
+    public int MetaSnapshotId { get; set; }
 
     public List<Region> Regions { get; set; } = [];
     public Dictionary<int, Team> Teams { get; set; } = [];

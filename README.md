@@ -32,4 +32,6 @@ dotnet run --project src/DotaManager.SimRunner -c Release -- --matches 10000
 dotnet run --project src/DotaManager.SimRunner -c Release -- --career 3
 ```
 
+Deploy no Fly.io: veja [docs/DEPLOY.md](docs/DEPLOY.md) (Dockerfile e `fly.toml` na raiz).
+
 `data/seed-meta.json` é o snapshot offline: o jogo e os testes rodam sem rede. Para regerar: `dotnet run --project src/DotaManager.DataLab -- sync-meta` (opcional: variável `OPENDOTA_API_KEY`).

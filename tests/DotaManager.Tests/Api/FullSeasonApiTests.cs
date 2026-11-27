@@ -40,7 +40,14 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
     public FullSeasonApiTests(ApiFactory factory)
     {
         _factory = factory;
-        _http = factory.CreateClient();
+        _http = Client(Guid.NewGuid().ToString("N"));
+    }
+
+    private HttpClient Client(string ownerKey)
+    {
+        var http = _factory.CreateClient();
+        http.DefaultRequestHeaders.Add("X-Owner-Key", ownerKey);
+        return http;
     }
 
     private async Task<T> Get<T>(string url) =>
@@ -105,6 +112,17 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
             weeks++;
             if (weeks == 4)
                 Assert.True((await Send(HttpMethod.Put, $"{root}/draft-instructions", new DraftInstructionsRequest("Diretrizes", [], "Luta"))).Ok);
+            if (weeks == 6)
+            {
+                // O job de sync grava um patch novo no meio da temporada: a carreira não pode mudar de meta agora.
+                using var scope = _factory.Services.CreateScope();
+                var metaStore = scope.ServiceProvider.GetRequiredService<DotaManager.Application.Meta.IMetaSnapshotStore>();
+                var next = DotaManager.Meta.Calculation.SnapshotBlender.Clone((await metaStore.GetLatestAsync())!);
+                next.Patch = "7.43";
+                foreach (var h in next.Heroes.Take(10)) h.HeroPower = Math.Min(90, h.HeroPower + 15);
+                await metaStore.AddAsync(next);
+            }
+            if (weeks == 8) Assert.Equal("7.42", (await Get<DashboardDto>($"{root}/dashboard")).MetaPatch);
             if (r.Season == 1 && r.Week == 28) break;
             Assert.True(weeks < 40, "temporada não terminou");
         }
@@ -114,6 +132,9 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
         Assert.Equal(2, dash.Season);
         Assert.Equal(1, dash.Week);
         Assert.False(dash.LiveDraftPending);
+        // Na virada, a carreira adota o patch novo, com a notícia e a familiaridade de volta a 40.
+        Assert.Equal("7.43", dash.MetaPatch);
+        Assert.Equal(40, dash.MetaFamiliarity);
 
         // Relatório pós-jogo de uma partida do time humano.
         var matches = await Get<List<System.Text.Json.JsonElement>>($"{root}/matches");
@@ -128,10 +149,59 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
         Assert.Equal(8, standings.Count);
         var inbox = await Get<List<InboxDto>>($"{root}/inbox");
         Assert.Contains(inbox, m => m.Title.Contains("vence o The International"));
+        Assert.Contains(inbox, m => m.Kind == "Patch" && m.Title.StartsWith("Patch 7.43"));
 
         // A carreira salva sobrevive a um recarregamento do banco.
         Assert.Contains(await Get<List<CareerSummaryDto>>("/api/careers"), x => x.Id == id && x.Season == 2);
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync("/api/careers/9999/dashboard")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Carreira_SoODonoVeEAltera()
+    {
+        var owner = Client(Guid.NewGuid().ToString("N"));
+        var other = Client(Guid.NewGuid().ToString("N"));
+        var created = await (await owner.PostAsJsonAsync("/api/careers", new NewCareerRequest("NA", "Meu Time", null, "Normal", 3)))
+            .Content.ReadFromJsonAsync<CareerSummaryDto>();
+        Assert.Single((await owner.GetFromJsonAsync<List<CareerSummaryDto>>("/api/careers"))!, c => c.Id == created!.Id);
+        Assert.DoesNotContain((await other.GetFromJsonAsync<List<CareerSummaryDto>>("/api/careers"))!, c => c.Id == created!.Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/careers/{created!.Id}/dashboard")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"/api/careers/{created.Id}/advance", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _factory.CreateClient().GetAsync("/api/careers")).StatusCode);
+        Assert.Equal("MT", (await owner.GetFromJsonAsync<DashboardDto>($"/api/careers/{created.Id}/dashboard"))!.Team.Tag);
+    }
+
+    [Fact]
+    public async Task HealthCheck_EBackup()
+    {
+        var health = await _factory.CreateClient().GetFromJsonAsync<System.Text.Json.JsonElement>("/healthz");
+        Assert.Equal("ok", health.GetProperty("status").GetString());
+
+        var dir = Path.Combine(Path.GetTempPath(), $"dm-backup-{Guid.NewGuid():N}");
+        try
+        {
+            using var scope = _factory.Services.CreateScope();
+            var job = new DotaManager.Infrastructure.Jobs.DatabaseBackupJob(
+                _factory.Services.GetRequiredService<IServiceScopeFactory>(), new DotaManager.Infrastructure.Jobs.BackupOptions(dir, Keep: 2),
+                TimeProvider.System, Microsoft.Extensions.Logging.Abstractions.NullLogger<DotaManager.Infrastructure.Jobs.DatabaseBackupJob>.Instance);
+            var file = await job.RunOnceAsync();
+            Assert.True(new FileInfo(file).Length > 100_000);
+            // O backup é um banco SQLite válido, com as carreiras dentro.
+            using (var conn = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={file};Pooling=False"))
+            {
+                conn.Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT count(*) FROM MetaSnapshots";
+                Assert.True(Convert.ToInt32(cmd.ExecuteScalar()) >= 1);
+            }
+            Assert.Equal(DateTimeOffset.Parse("2026-11-28T04:00:00Z"),
+                DotaManager.Infrastructure.Jobs.DatabaseBackupJob.NextRun(DateTimeOffset.Parse("2026-11-27T05:00:00Z")));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { Directory.Delete(dir, true); } catch (IOException) { }
+        }
     }
 
     [Fact]

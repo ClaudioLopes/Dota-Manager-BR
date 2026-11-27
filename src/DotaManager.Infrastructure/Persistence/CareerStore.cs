@@ -15,6 +15,8 @@ namespace DotaManager.Infrastructure.Persistence;
 public sealed class CareerRecord
 {
     public int Id { get; set; }
+    /// <summary>Chave do navegador que criou a carreira (sem login no MVP: quem tem a chave é o dono).</summary>
+    public required string OwnerKey { get; set; }
     public required string Name { get; set; }
     public required string TeamName { get; set; }
     public required string Region { get; set; }
@@ -45,45 +47,38 @@ public static class CareerJson
 /// </summary>
 public sealed class EfCareerStore(IServiceScopeFactory scopes) : ICareerStore
 {
-    private readonly ConcurrentDictionary<int, CareerState> _cache = new();
+    private readonly ConcurrentDictionary<int, (string Owner, CareerState Career)> _cache = new();
     private readonly ConcurrentDictionary<int, SemaphoreSlim> _locks = new();
 
-    public async Task<int> CreateAsync(CareerState career, string name, CancellationToken ct = default)
+    public async Task<int> CreateAsync(CareerState career, string name, string ownerKey, CancellationToken ct = default)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>();
         var now = DateTimeOffset.UtcNow;
         var record = new CareerRecord
         {
-            Name = name, TeamName = career.HumanTeam.Name, Region = career.HumanTeam.Region,
+            OwnerKey = ownerKey, Name = name, TeamName = career.HumanTeam.Name, Region = career.HumanTeam.Region,
             Season = career.Season, Week = career.Week, CreatedAt = now, UpdatedAt = now,
             StateJson = CareerJson.Serialize(career),
         };
         db.Careers.Add(record);
         await db.SaveChangesAsync(ct);
-        _cache[record.Id] = career;
+        _cache[record.Id] = (ownerKey, career);
         return record.Id;
     }
 
-    public async Task<IReadOnlyList<CareerSummary>> ListAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<CareerSummary>> ListAsync(string ownerKey, CancellationToken ct = default)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>();
-        var rows = await db.Careers.AsNoTracking()
+        var rows = await db.Careers.AsNoTracking().Where(r => r.OwnerKey == ownerKey)
             .Select(r => new { r.Id, r.Name, r.TeamName, r.Region, r.Season, r.Week, r.UpdatedAt })
             .ToListAsync(ct);
         return rows.OrderByDescending(r => r.UpdatedAt)
             .Select(r => new CareerSummary(r.Id, r.Name, r.TeamName, r.Region, r.Season, r.Week, r.UpdatedAt)).ToList();
     }
 
-    public async Task<bool> ExistsAsync(int id, CancellationToken ct = default)
-    {
-        if (_cache.ContainsKey(id)) return true;
-        using var scope = scopes.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>().Careers.AnyAsync(r => r.Id == id, ct);
-    }
-
-    public async Task<T> UseAsync<T>(int id, Func<CareerState, T> action, bool save, CancellationToken ct = default)
+    public async Task<T> UseAsync<T>(int id, string ownerKey, Func<CareerState, T> action, bool save, CancellationToken ct = default)
     {
         var gate = _locks.GetOrAdd(id, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
@@ -91,14 +86,17 @@ public sealed class EfCareerStore(IServiceScopeFactory scopes) : ICareerStore
         {
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<DotaManagerDbContext>();
-            if (!_cache.TryGetValue(id, out var career))
+            if (!_cache.TryGetValue(id, out var entry))
             {
-                var json = await db.Careers.Where(r => r.Id == id).Select(r => r.StateJson).FirstOrDefaultAsync(ct)
-                           ?? throw new KeyNotFoundException($"Carreira {id} não existe");
-                career = CareerJson.Deserialize(json);
-                _cache[id] = career;
+                var row = await db.Careers.Where(r => r.Id == id).Select(r => new { r.OwnerKey, r.StateJson }).FirstOrDefaultAsync(ct)
+                          ?? throw new KeyNotFoundException($"Carreira {id} não existe");
+                entry = (row.OwnerKey, CareerJson.Deserialize(row.StateJson));
+                _cache[id] = entry;
             }
+            // Carreira de outro navegador: responde como se não existisse.
+            if (entry.Owner != ownerKey) throw new KeyNotFoundException($"Carreira {id} não existe");
 
+            var career = entry.Career;
             var result = action(career);
             if (save)
             {
@@ -112,7 +110,7 @@ public sealed class EfCareerStore(IServiceScopeFactory scopes) : ICareerStore
             }
             return result;
         }
-        catch
+        catch (Exception ex) when (ex is not KeyNotFoundException)
         {
             // Estado em memória pode ter ficado pela metade: na próxima vez, recarrega do banco.
             _cache.TryRemove(id, out _);

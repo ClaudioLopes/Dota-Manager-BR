@@ -52,11 +52,18 @@ public sealed class MetaSyncCoordinator(
 /// <summary>Job diário às 05:00 UTC que mantém o MetaSnapshot atualizado.</summary>
 public sealed class MetaSyncJob(IServiceScopeFactory scopes, TimeProvider time, ILogger<MetaSyncJob> log) : BackgroundService
 {
+    /// <summary>Espera após a subida antes da primeira checagem (a máquina pode ter dormido na hora agendada).</summary>
+    public static readonly TimeSpan StartupDelay = TimeSpan.FromMinutes(1);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var first = true;
         while (!stoppingToken.IsCancellationRequested)
         {
-            var next = MetaSyncCoordinator.NextRun(time.GetUtcNow());
+            // Na nuvem a máquina dorme sem acessos e perderia o horário das 05:00: checa também logo após subir.
+            // O coordenador só faz a sincronização cara se o patch mudou (ou atualização leve a cada 7 dias).
+            var next = first ? time.GetUtcNow() + StartupDelay : MetaSyncCoordinator.NextRun(time.GetUtcNow());
+            first = false;
             log.LogInformation("Próxima sincronização do meta: {Next:u}", next);
             try
             {

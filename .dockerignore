@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+data/real-matches/
+tests/
+docs/
+.git/
+.github/
+.claude/
+.vs/
+.vscode/
+*.md

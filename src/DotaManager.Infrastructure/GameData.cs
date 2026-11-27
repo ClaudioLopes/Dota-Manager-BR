@@ -19,13 +19,19 @@ public static class GameData
         throw new DirectoryNotFoundException("Pasta data com draft-order.json não encontrada (configure Data:Path).");
     }
 
+    /// <summary>Priors de draft do patch (data/draft-priors-{patch}.json), se existirem.</summary>
+    public static async Task<DraftPriors?> LoadPriorsAsync(string dataDir, string patch, CancellationToken ct = default)
+    {
+        var path = Path.Combine(dataDir, $"draft-priors-{patch}.json");
+        return File.Exists(path) ? await RealDataFiles.LoadAsync<DraftPriors>(path, ct) : null;
+    }
+
     public static async Task<CareerContext> LoadAsync(string dataDir, MetaSnapshot snapshot, CancellationToken ct = default)
     {
         string F(string name) => Path.Combine(dataDir, name);
         async Task<string> Text(string name) => await File.ReadAllTextAsync(F(name), ct);
 
-        var priorsPath = F($"draft-priors-{snapshot.Patch}.json");
-        var priors = File.Exists(priorsPath) ? await RealDataFiles.LoadAsync<DraftPriors>(priorsPath, ct) : null;
+        var priors = await LoadPriorsAsync(dataDir, snapshot.Patch, ct);
         var styles = File.Exists(F("team-styles.json")) ? await RealDataFiles.LoadAsync<TeamStyles>(F("team-styles.json"), ct) : null;
         var reserved = File.Exists(F("reserved-nicks.json"))
             ? (await RealDataFiles.LoadAsync<List<string>>(F("reserved-nicks.json"), ct)).ToHashSet()

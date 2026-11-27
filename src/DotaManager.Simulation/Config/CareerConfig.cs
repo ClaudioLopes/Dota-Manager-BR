@@ -17,6 +17,7 @@ public sealed record CareerConfig
     public BoardConfig Board { get; init; } = new();
     public AgingConfig Aging { get; init; } = new();
     public AiConfig Ai { get; init; } = new();
+    public OfficeConfig Office { get; init; } = new();
 
     public static CareerConfig FromJson(string json) =>
         JsonSerializer.Deserialize<CareerConfig>(json, BalanceConfig.Json) ?? new CareerConfig();
@@ -249,4 +250,56 @@ public sealed record AiConfig
     public double CoachUpgradeMaxQuality { get; init; } = 18;
     /// <summary>Acima do teto por esta margem, a IA corta custos na janela.</summary>
     public double OverBudgetMargin { get; init; } = 1.15;
+}
+
+/// <summary>
+/// Escritório do manager humano: renovação, propostas recebidas, mercado de coaches (8.4), patrocínio com meta (8.5)
+/// e scouting (5.5).
+/// </summary>
+public sealed record OfficeConfig
+{
+    /// <summary>Semana do aviso de contratos que acabam na temporada (outro aviso na abertura da off-season).</summary>
+    public int RenewalWarningWeek { get; init; } = 20;
+    /// <summary>Moral a partir da qual o jogador aceita renovar ganhando menos que o salário pedido.</summary>
+    public double RenewHappyMorale { get; init; } = 70;
+    public double RenewHappyRatio { get; init; } = 0.9;
+    /// <summary>Insatisfeito (abaixo de TransferRequestBelow) só fica ganhando mais.</summary>
+    public double RenewUnhappyRatio { get; init; } = 1.15;
+    public double RenewStarterDiscount { get; init; } = 0.05;
+
+    /// <summary>Chance por semana de janela de chegar uma proposta da IA por um jogador seu.</summary>
+    public double IncomingOfferChance { get; init; } = 0.35;
+    /// <summary>Chance extra se algum jogador pediu transferência.</summary>
+    public double IncomingOfferUnhappyBonus { get; init; } = 0.3;
+    /// <summary>Ganho mínimo de overall sobre o titular do comprador naquela posição.</summary>
+    public double IncomingOfferMinGain { get; init; } = 0.8;
+    public double IncomingOfferFeeMin { get; init; } = 1.0;
+    public double IncomingOfferFeeMax { get; init; } = 1.35;
+    public double IncomingOfferUnhappyFee { get; init; } = 0.9;
+    /// <summary>Recusar a saída de quem pediu transferência custa moral.</summary>
+    public double RejectUnhappyMorale { get; init; } = -8;
+
+    public int CoachMarketSize { get; init; } = 6;
+    /// <summary>Contratar coach: luvas de N semanas do salário novo; demitir o atual: N semanas do salário dele.</summary>
+    public double CoachSigningWeeks { get; init; } = 4;
+    public double CoachSeveranceWeeks { get; init; } = 4;
+
+    /// <summary>Até o fim desta semana o manager escolhe o patrocinador; depois fica o fixo.</summary>
+    public int SponsorDeadlineWeek { get; init; } = 2;
+    public double SponsorBalancedShare { get; init; } = 0.85;
+    public double SponsorAmbitiousShare { get; init; } = 0.7;
+    /// <summary>Bônus = (patrocínio fixo − semanal do contrato) × semanas × multiplicador.</summary>
+    public double SponsorBalancedBonus { get; init; } = 2.0;
+    public double SponsorAmbitiousBonus { get; init; } = 3.0;
+    public string[] SponsorNames { get; init; } =
+        ["Voltaica Energéticos", "Nébula Periféricos", "Ferrovia Telecom", "Cometa Banco Digital", "Arara Cloud", "Lótus Seguros",
+         "Quartzo Hardware", "Maré Bebidas", "Bússola Viagens", "Faísca Delivery", "Granito Cadeiras", "Órbita Internet"];
+
+    /// <summary>Potencial: meia-largura da faixa sem observação, e quantas semanas observadas estreitam 1 ponto.</summary>
+    public double ScoutHalfWidth { get; init; } = 3;
+    public double ScoutWeeksPerPoint { get; init; } = 4;
+    /// <summary>Jogador do próprio elenco conta como já observado por N semanas.</summary>
+    public int ScoutOwnBonusWeeks { get; init; } = 8;
+    public int ScoutWatchMax { get; init; } = 5;
+    public int ScoutReportTopHeroes { get; init; } = 6;
 }

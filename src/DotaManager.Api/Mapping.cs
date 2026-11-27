@@ -34,7 +34,9 @@ public static class Mapping
             Economy.WeeklyExpenses(c, t), Math.Round(t.Prestige, 1), Math.Round(c.BoardConfidence), Board.Describe(c.Goal), c.Fired,
             ctx.Config.Calendar.TransferWindows.Contains(c.Week), c.LiveGame is not null, Math.Round(t.Teamplay), Math.Round(t.MetaFamiliarity),
             standings.IndexOf(t.Id) + 1, next is null ? null : Fixture(c, next), recent.Select(f => Fixture(c, f)).ToList(),
-            c.Inbox.Count(m => !m.Read), c.Inbox.Select(Inbox).Reverse().Take(6).ToList(), c.MetaPatch);
+            c.Inbox.Count(m => !m.Read), c.Inbox.Select(Inbox).Reverse().Take(6).ToList(), c.MetaPatch,
+            IncomingOffers.Pending(c).Count(), Sponsors.ChoicePending(ctx, c), Renewal.Expiring(c, t).Count(),
+            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null);
     }
 
     public static PlayerDto Player(GameServices g, CareerState c, Player p)
@@ -42,21 +44,38 @@ public static class Mapping
         var ctx = g.ContextFor(c);
         var team = c.TeamOf(p.Id);
         var contract = c.Contracts.GetValueOrDefault(p.Id);
-        // Potencial escondido (seção 5.5): faixa larga para quem é de fora, estreita para o próprio elenco.
+        // Potencial escondido (seção 5.5): a faixa estreita com as semanas que o scout observou o jogador.
         var mine = team?.IsHuman == true;
-        var width = mine ? 1 : 3;
-        var offset = (p.Id * 7 % 3) - 1;
-        var center = (int)Math.Round(p.Potential) + (mine ? 0 : offset);
+        var (potMin, potMax) = Scouting.PotentialRange(ctx, c, p);
+        var canRenew = mine && contract is not null && contract.EndSeason <= c.Season;
         return new PlayerDto(
             p.Id, p.Nick, p.RealName, p.Nationality, p.Age, p.Position, p.Archetype, Math.Round(ctx.Overall(p), 1),
             PlayerAttributes.All.ToDictionary(a => a.ToString(), a => p.Attributes.Display(a)),
-            Math.Clamp(center - width, 1, 20), Math.Clamp(center + width, 1, 20),
+            potMin, potMax,
             Math.Round(p.Morale), Math.Round(p.Fatigue), p.Form, p.Traits.Select(x => x.ToString()).ToList(),
             p.HeroPool.OrderByDescending(h => h.Mastery).Select(h => new HeroPoolDto(h.HeroId, g.HeroName(h.HeroId), g.HeroIcon(h.HeroId),
                 g.Hero(h.HeroId)?.Tier.ToString() ?? "?", Math.Round(h.Mastery), h.IsSignature)).ToList(),
             contract is null ? null : new ContractDto(contract.WeeklySalary, contract.EndSeason, contract.PromisedRole.ToString(), contract.Origin),
             team is null ? null : Ref(c, team.Id), Economy.MarketValue(ctx, p), Economy.SalaryDemand(ctx, p),
-            c.Unavailable.GetValueOrDefault(p.Id));
+            c.Unavailable.GetValueOrDefault(p.Id),
+            c.ScoutWeeks.GetValueOrDefault(p.Id), c.ScoutWatch.Contains(p.Id), canRenew,
+            canRenew ? Renewal.MinimumSalary(ctx, p, contract!.PromisedRole) : null);
+    }
+
+    public static CoachDto Coach(Coach k) => new(k.Name, k.Quality, k.Draft, k.PeopleManagement, k.WeeklySalary);
+
+    public static SponsorDealDto Sponsor(SponsorDeal s) =>
+        new(s.Id, s.Name, s.Weekly, s.Goal is { } g ? Board.Describe(g) : null, s.Bonus, s.Paid);
+
+    public static ReceivedOfferDto Offer(GameServices g, CareerState c, ReceivedOffer o) => new(
+        o.Id, Player(g, c, c.Players[o.PlayerId]), Ref(c, o.FromTeamId), o.Fee, o.Salary, o.Week, o.ExpiresWeek,
+        o.Status == OfferStatus.Pendente && (o.Season != c.Season || o.ExpiresWeek < c.Week) ? "Expirada" : o.Status.ToString());
+
+    public static ScoutReportDto Scout(GameServices g, CareerState c, ScoutReport r)
+    {
+        ScoutHeroDto Hero(ScoutHero h) => new(h.HeroId, g.HeroName(h.HeroId), g.HeroIcon(h.HeroId), h.Count, h.Wins);
+        return new ScoutReportDto(Ref(c, r.TeamId), r.StyleLabel, r.Strength, r.SeriesWins, r.SeriesLosses, r.GamesAnalysed,
+            r.TopPicks.Select(Hero).ToList(), r.TopBans.Select(Hero).ToList(), r.Lineup.Select(id => Player(g, c, c.Players[id])).ToList());
     }
 
     public static TeamDto Team(GameServices g, CareerState c, Team t) => new(
@@ -65,7 +84,7 @@ public static class Mapping
         t.Starters, t.CaptainId,
         Enum.GetValues<TrainingType>().ToDictionary(x => x.ToString(), t.Training.Of),
         new GuidelinesDto(t.Guidelines.Level.ToString(), t.Guidelines.PriorityBans, t.Guidelines.Style.ToString()),
-        t.Coach is null ? null : new CoachDto(t.Coach.Name, t.Coach.Quality, t.Coach.Draft, t.Coach.PeopleManagement, t.Coach.WeeklySalary),
+        t.Coach is null ? null : Coach(t.Coach),
         Math.Round(t.Cash), t.WeeklySponsor, Economy.WeeklyExpenses(c, t), Math.Round(t.Teamplay), Math.Round(t.MetaFamiliarity), t.Titles, t.Aegis);
 
     public static MatchReportDto Report(GameServices g, CareerState c, MatchReport r)

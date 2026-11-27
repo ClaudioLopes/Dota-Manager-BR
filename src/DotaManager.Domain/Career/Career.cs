@@ -52,6 +52,17 @@ public sealed class Career
     public List<MatchReport> MatchReports { get; set; } = [];
     /// <summary>Derrotas seguidas com o manager conduzindo o draft (seção 6.2: com 3 o capitão pede autonomia).</summary>
     public int LiveDraftLossStreak { get; set; }
+    /// <summary>Propostas da IA pelos jogadores do time humano.</summary>
+    public List<ReceivedOffer> ReceivedOffers { get; set; } = [];
+    public int NextOfferId { get; set; } = 1;
+    /// <summary>Coaches disponíveis para contratação (renovado a cada temporada).</summary>
+    public List<Coach> CoachMarket { get; set; } = [];
+    public int CoachMarketSeason { get; set; }
+    /// <summary>Propostas de patrocínio da temporada para o time humano; a escolhida vira <see cref="Sponsor"/>.</summary>
+    public List<SponsorDeal> SponsorOffers { get; set; } = [];
+    public SponsorDeal? Sponsor { get; set; }
+    /// <summary>Jogadores que o scout do time humano está observando (máximo 5).</summary>
+    public HashSet<int> ScoutWatch { get; set; } = [];
     /// <summary>Histórico de forma: desempenho dos últimos jogos de cada jogador.</summary>
     public Dictionary<int, List<double>> RecentPerformance { get; set; } = [];
     /// <summary>Semanas que o scout do time humano observou cada jogador (seção 5.5).</summary>

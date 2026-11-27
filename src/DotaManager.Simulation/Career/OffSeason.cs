@@ -14,6 +14,7 @@ public static class OffSeason
 
     public static void Rollover(CareerContext ctx, CareerState c, IRandomSource rng)
     {
+        Sponsors.Settle(ctx, c);
         Board.EvaluateSeason(ctx, c);
         Relegation(ctx, c, rng);
 
@@ -31,6 +32,7 @@ public static class OffSeason
         AgeAndRetire(ctx, c, rng);
         PruneFreeAgents(ctx, c, rng);
         Newgens(ctx, c, rng);
+        Scouting.Prune(c);
         // Ninguém começa a temporada com elenco incompleto: a IA (e o humano, com aviso) repõe pelo mercado.
         foreach (var t in c.Teams.Values.OrderBy(t => t.Id)) AiManager.FillRoster(ctx, c, t, rng, target: t.IsHuman ? 5 : 6);
 
@@ -54,6 +56,7 @@ public static class OffSeason
         c.Goal = Board.GoalFor(c.HumanTeam.Prestige);
         Competition.ScheduleSeason(ctx, c);
         c.Message(InboxKind.Diretoria, $"Temporada {c.Season}", $"Meta da diretoria: {Board.Describe(c.Goal)}.");
+        Sponsors.Offer(ctx, c);
     }
 
     /// <summary>

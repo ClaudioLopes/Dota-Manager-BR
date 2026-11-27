@@ -1,0 +1,113 @@
+@page "/c/{Id:int}/clube"
+@inject Api Api
+
+<PageTitle>Clube · Dota Manager</PageTitle>
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>Clube</h1>
+    @if (team is not null) { <span class="muted">Caixa @Fmt.Money(team.Cash) · patrocínio @Fmt.Money(team.WeeklySponsor)/sem · folha @Fmt.Money(team.WeeklyPayroll)/sem</span> }
+</div>
+
+<Notice Result="result" />
+
+<div class="grid g2">
+    <section class="panel">
+        <h2>Patrocínio da temporada</h2>
+        @if (sponsors is null) { <p class="muted">Carregando…</p> }
+        else
+        {
+            @if (sponsors.Current is { } cur)
+            {
+                <p>Contrato atual: <b>@cur.Name</b>, @Fmt.Money(cur.Weekly)/sem.
+                    @if (cur.Goal is not null) { <span>Bônus de <b>@Fmt.Money(cur.Bonus)</b> se @cur.Goal@(cur.Paid ? " (pago)" : "").</span> }
+                    else { <span class="muted">Valor fixo, sem bônus.</span> }
+                </p>
+            }
+            else if (sponsors.CanChoose)
+            {
+                <p class="muted small">Escolha até a semana @sponsors.DeadlineWeek. Quem aceita receber menos por semana ganha um bônus no fim da temporada se cumprir a meta do contrato. Sem escolha, fica o fixo.</p>
+            }
+            else if (sponsors.Offers.Count == 0)
+            {
+                <p class="muted">As propostas de patrocínio chegam no começo da próxima temporada.</p>
+            }
+            @if (sponsors.Current is null && sponsors.Offers.Count > 0)
+            {
+                <table>
+                    <thead><tr><th>Patrocinador</th><th class="num">Por semana</th><th>Meta</th><th class="num">Bônus</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var s in sponsors.Offers)
+                        {
+                            <tr>
+                                <td><b>@s.Name</b></td>
+                                <td class="num">@Fmt.Money(s.Weekly)</td>
+                                <td class="small">@(s.Goal ?? "nenhuma (fixo)")</td>
+                                <td class="num">@(s.Goal is null ? "—" : Fmt.Money(s.Bonus))</td>
+                                <td>@if (sponsors.CanChoose) { <button class="primary" @onclick="@(() => Choose(s.Id))">Assinar</button> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Coach</h2>
+        @if (coaches is null) { <p class="muted">Carregando…</p> }
+        else
+        {
+            @if (coaches.Current is { } k)
+            {
+                <p>Atual: <b>@k.Name</b> · qualidade @Fmt.Num(k.Quality) · draft @Fmt.Num(k.Draft) · gestão @Fmt.Num(k.PeopleManagement) · @Fmt.Money(k.WeeklySalary)/sem</p>
+            }
+            <p class="muted small">Qualidade acelera o treino, draft melhora a leitura do capitão, gestão de pessoas segura a moral. Trocar custa 4 semanas de luvas do novo e 4 semanas de rescisão do atual.</p>
+            <table>
+                <thead><tr><th>Coach</th><th class="num">Qual.</th><th class="num">Draft</th><th class="num">Gestão</th><th class="num">Salário</th><th class="num">Custo da troca</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var o in coaches.Available)
+                    {
+                        <tr>
+                            <td>@o.Coach.Name</td>
+                            <td class="num @Fmt.AttrClass(o.Coach.Quality)">@Fmt.Num(o.Coach.Quality)</td>
+                            <td class="num @Fmt.AttrClass(o.Coach.Draft)">@Fmt.Num(o.Coach.Draft)</td>
+                            <td class="num @Fmt.AttrClass(o.Coach.PeopleManagement)">@Fmt.Num(o.Coach.PeopleManagement)</td>
+                            <td class="num small">@Fmt.Money(o.Coach.WeeklySalary)</td>
+                            <td class="num small">@Fmt.Money(o.HireCost)</td>
+                            <td><button disabled="@(team is not null && team.Cash < o.HireCost)" @onclick="@(() => Hire(o.Index))">Contratar</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private TeamDto? team;
+    private SponsorsDto? sponsors;
+    private CoachMarketDto? coaches;
+    private CommandResultDto? result;
+
+    protected override async Task OnParametersSetAsync() => await Load();
+
+    private async Task Load()
+    {
+        team = await Api.Team(Id);
+        sponsors = await Api.Sponsors(Id);
+        coaches = await Api.Coaches(Id);
+    }
+
+    private async Task Choose(int dealId)
+    {
+        result = await Api.ChooseSponsor(Id, dealId);
+        await Load();
+    }
+
+    private async Task Hire(int index)
+    {
+        result = await Api.HireCoach(Id, index);
+        await Load();
+    }
+}

@@ -54,6 +54,18 @@ public sealed class Api(HttpClient http)
     public Task<CommandResultDto> DraftInstructions(int id, DraftInstructionsRequest req) => Send(HttpMethod.Put, $"api/careers/{id}/draft-instructions", req);
     public Task<CommandResultDto> Offer(int id, OfferRequest req) => Send(HttpMethod.Post, $"api/careers/{id}/offers", req);
     public Task<CommandResultDto> Release(int id, int playerId) => Send(HttpMethod.Post, $"api/careers/{id}/release/{playerId}", new { });
+    public Task<CommandResultDto> Renew(int id, RenewRequest req) => Send(HttpMethod.Post, $"api/careers/{id}/renew", req);
+    public Task<List<ReceivedOfferDto>?> ReceivedOffers(int id) => http.GetFromJsonAsync<List<ReceivedOfferDto>>($"api/careers/{id}/offers/received");
+    public Task<CommandResultDto> AnswerOffer(int id, int offerId, bool accept) =>
+        Send(HttpMethod.Post, $"api/careers/{id}/offers/received/{offerId}/{(accept ? "accept" : "reject")}", new { });
+    public Task<CoachMarketDto?> Coaches(int id) => http.GetFromJsonAsync<CoachMarketDto>($"api/careers/{id}/coaches");
+    public Task<CommandResultDto> HireCoach(int id, int index) => Send(HttpMethod.Post, $"api/careers/{id}/coaches/{index}/hire", new { });
+    public Task<SponsorsDto?> Sponsors(int id) => http.GetFromJsonAsync<SponsorsDto>($"api/careers/{id}/sponsors");
+    public Task<CommandResultDto> ChooseSponsor(int id, int dealId) => Send(HttpMethod.Post, $"api/careers/{id}/sponsors/{dealId}/choose", new { });
+    public Task<ScoutingDto?> Scouting(int id, int? teamId = null) =>
+        http.GetFromJsonAsync<ScoutingDto>($"api/careers/{id}/scouting" + (teamId is null ? "" : $"?teamId={teamId}"));
+    public Task<CommandResultDto> Watch(int id, int playerId, bool watch) =>
+        Send(watch ? HttpMethod.Post : HttpMethod.Delete, $"api/careers/{id}/scouting/watch/{playerId}", new { });
     public Task<CommandResultDto> MarkRead(int id) => Send(HttpMethod.Post, $"api/careers/{id}/inbox/read", new { });
 
     private async Task<CommandResultDto> Send(HttpMethod method, string url, object body)

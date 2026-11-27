@@ -205,6 +205,57 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Escritorio_PatrocinioCoachScoutingERenovacaoPelaApi()
+    {
+        var created = await (await _http.PostAsJsonAsync("/api/careers", new NewCareerRequest("EEU", null, null, "Facil", 21)))
+            .Content.ReadFromJsonAsync<CareerSummaryDto>();
+        var root = $"/api/careers/{created!.Id}";
+
+        var dash = await Get<DashboardDto>($"{root}/dashboard");
+        Assert.True(dash.SponsorChoicePending);
+        var sponsors = await Get<SponsorsDto>($"{root}/sponsors");
+        Assert.Equal(3, sponsors.Offers.Count);
+        var balanced = sponsors.Offers.First(o => o.Goal is not null);
+        Assert.True((await Send(HttpMethod.Post, $"{root}/sponsors/{balanced.Id}/choose", new { })).Ok);
+        dash = await Get<DashboardDto>($"{root}/dashboard");
+        Assert.False(dash.SponsorChoicePending);
+        Assert.Equal(balanced.Weekly, dash.WeeklySponsor);
+        Assert.Equal(balanced.Name, dash.Sponsor);
+
+        var coaches = await Get<CoachMarketDto>($"{root}/coaches");
+        Assert.NotNull(coaches.Current);
+        var cheapest = coaches.Available[0];
+        Assert.True((await Send(HttpMethod.Post, $"{root}/coaches/{cheapest.Index}/hire", new { })).Ok);
+        Assert.Equal(cheapest.Coach.Name, (await Get<TeamDto>($"{root}/team")).Coach!.Name);
+
+        // Scouting: sem o slot, só a mensagem; com o slot, relatório do próximo adversário.
+        var scouting = await Get<ScoutingDto>($"{root}/scouting");
+        Assert.False(scouting.ReportAvailable);
+        var free = (await Get<List<PlayerDto>>($"{root}/players?free=true"))[0];
+        Assert.True((await Send(HttpMethod.Post, $"{root}/scouting/watch/{free.Id}", new { })).Ok);
+        Assert.True((await Send(HttpMethod.Put, $"{root}/training", new TrainingRequest(new Dictionary<string, int>
+            { ["LastHitMecanica"] = 3, ["ReplayReview"] = 2, ["TeamfightDrills"] = 2, ["Descanso"] = 2, ["Scouting"] = 1 }))).Ok);
+        scouting = await Get<ScoutingDto>($"{root}/scouting");
+        Assert.True(scouting.ReportAvailable, scouting.Message);
+        Assert.Equal(5, scouting.Report!.Lineup.Count);
+        Assert.Contains(scouting.Watchlist, p => p.Id == free.Id && p.Watched);
+        Assert.True((await Send(HttpMethod.Delete, $"{root}/scouting/watch/{free.Id}", new { })).Ok);
+
+        // Renovação: contrato que não está no último ano é recusado com o motivo.
+        var team = await Get<TeamDto>($"{root}/team");
+        var notExpiring = team.Roster.FirstOrDefault(p => !p.CanRenew);
+        if (notExpiring is not null)
+            Assert.Contains("último ano", (await Send(HttpMethod.Post, $"{root}/renew", new RenewRequest(notExpiring.Id, 50_000, 2, "Titular"))).Message);
+        var expiring = team.Roster.FirstOrDefault(p => p.CanRenew && p.RenewMinimum is not null);
+        if (expiring is not null)
+        {
+            var r = await Send(HttpMethod.Post, $"{root}/renew", new RenewRequest(expiring.Id, expiring.RenewMinimum!.Value, 2, expiring.Contract!.Role));
+            Assert.True(r.Ok, r.Message);
+        }
+        Assert.Empty(await Get<List<ReceivedOfferDto>>($"{root}/offers/received"));
+    }
+
+    [Fact]
     public async Task Carreira_IdaEVoltaPeloJson()
     {
         var created = await (await _http.PostAsJsonAsync("/api/careers", new NewCareerRequest("WEU", null, null, "Dificil", 5)))

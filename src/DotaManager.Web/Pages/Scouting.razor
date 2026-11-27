@@ -1,0 +1,104 @@
+@page "/c/{Id:int}/scouting"
+@inject Api Api
+
+<PageTitle>Scouting · Dota Manager</PageTitle>
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>Scouting</h1>
+    <span class="muted">relatório do adversário e jogadores observados</span>
+</div>
+
+<Notice Result="result" />
+
+@if (data is null) { <p class="muted">Carregando…</p> return; }
+
+<div class="grid g-side">
+    <section class="panel">
+        @if (data.Report is { } r)
+        {
+            <div class="row">
+                <h2>@r.Team.Name <span class="muted small">[@r.Team.Tag]</span></h2>
+                <div class="spacer"></div>
+                <span class="muted small">estilo @r.Style · força @Fmt.Num(r.Strength) · temporada @r.SeriesWins-@r.SeriesLosses em séries · @r.GamesAnalysed jogo(s) analisado(s)</span>
+            </div>
+            @if (r.GamesAnalysed == 0)
+            {
+                <p class="muted">Ainda não há jogos deste time com draft registrado.</p>
+            }
+            else
+            {
+                <div class="grid g2">
+                    <div>
+                        <h3>Mais pickados</h3>
+                        <table class="small"><tbody>
+                            @foreach (var h in r.TopPicks)
+                            {
+                                <tr><td style="width:40px"><img class="hero-ico" src="@h.IconUrl" alt="" /></td><td>@h.Name</td>
+                                    <td class="num">@h.Count jogo(s)</td><td class="num muted">@(h.Count == 0 ? 0 : 100 * h.Wins / h.Count)% vit.</td></tr>
+                            }
+                        </tbody></table>
+                    </div>
+                    <div>
+                        <h3>Mais banidos</h3>
+                        <table class="small"><tbody>
+                            @foreach (var h in r.TopBans)
+                            {
+                                <tr><td style="width:40px"><img class="hero-ico" src="@h.IconUrl" alt="" /></td><td>@h.Name</td><td class="num">@h.Count ban(s)</td></tr>
+                            }
+                        </tbody></table>
+                    </div>
+                </div>
+            }
+            <h3 style="margin-top:1rem">Titulares</h3>
+            <table class="small"><tbody>
+                @foreach (var p in r.Lineup)
+                {
+                    <tr>
+                        <td>@Fmt.Pos(p.Position)</td><td><b>@p.Nick</b></td>
+                        <td class="num @Fmt.AttrClass(p.Overall)">@Fmt.Num(p.Overall)</td>
+                        <td>@foreach (var h in p.Heroes.Take(4)) { <img class="hero-ico" src="@h.IconUrl" title="@h.Name @h.Mastery" alt="" /> }</td>
+                    </tr>
+                }
+            </tbody></table>
+            <p class="muted small">Use os heróis mais pickados como bans prioritários em Treino e draft.</p>
+        }
+        else
+        {
+            <h2>Relatório do adversário</h2>
+            <p class="muted">@data.Message</p>
+            <a href="@($"c/{Id}/treino")">Plano de treino →</a>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>Observados (@data.Watchlist.Count/@data.WatchMax)</h2>
+        <p class="muted small">A faixa de potencial estreita 1 ponto a cada 4 semanas de observação (em dobro com o slot de scouting). Adicione jogadores pelo Mercado.</p>
+        @if (data.Watchlist.Count == 0) { <p class="muted">Ninguém na lista.</p> }
+        <table class="small"><tbody>
+            @foreach (var p in data.Watchlist)
+            {
+                <tr>
+                    <td><b>@p.Nick</b> <span class="muted">@Fmt.Pos(p.Position) · @p.Age anos · @(p.Team?.Name ?? "livre")</span></td>
+                    <td class="num @Fmt.AttrClass(p.Overall)">@Fmt.Num(p.Overall)</td>
+                    <td class="num">pot. @p.PotentialMin–@p.PotentialMax</td>
+                    <td class="num muted">@p.ScoutWeeks sem.</td>
+                    <td><button @onclick="@(() => Unwatch(p.Id))">Remover</button></td>
+                </tr>
+            }
+        </tbody></table>
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private ScoutingDto? data;
+    private CommandResultDto? result;
+
+    protected override async Task OnParametersSetAsync() => data = await Api.Scouting(Id);
+
+    private async Task Unwatch(int playerId)
+    {
+        result = await Api.Watch(Id, playerId, false);
+        data = await Api.Scouting(Id);
+    }
+}

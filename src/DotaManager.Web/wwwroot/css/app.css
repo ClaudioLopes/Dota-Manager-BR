@@ -75,7 +75,7 @@ button.link { background: none; border: none; color: var(--gold); padding: 0; }
 input, select { font: inherit; background: #0f1318; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: .4rem .55rem; }
 input:focus, select:focus { outline: 1px solid var(--gold); }
 label { display: flex; flex-direction: column; gap: .25rem; color: var(--muted); font-size: .85rem; }
-.msg { padding: .55rem .8rem; border-radius: 4px; margin: .5rem 0; }
+.msg { padding: .55rem .8rem; border-radius: 4px; margin: .5rem 0; background: var(--panel-2); border: 1px solid var(--line); }
 .msg.ok { background: #14301a; border: 1px solid #2c6a35; }
 .msg.err { background: #361412; border: 1px solid var(--red-dim); }
 

@@ -27,10 +27,22 @@
 </div>
 
 @if (error is not null) { <div class="msg err">@error</div> }
+@if (d.SponsorChoicePending)
+{
+    <div class="msg">Escolha o patrocinador da temporada até a semana 2 (senão fica o contrato fixo). <a href="@($"c/{Id}/clube")">Ver propostas →</a></div>
+}
+@if (d.PendingOffers > 0)
+{
+    <div class="msg">@d.PendingOffers proposta(s) por jogadores seus esperando resposta nesta semana. <a href="@($"c/{Id}/mercado")">Responder no Mercado →</a></div>
+}
+@if (d.ExpiringContracts > 0 && d.Week >= 20)
+{
+    <div class="msg">@d.ExpiringContracts contrato(s) acabam nesta temporada. <a href="@($"c/{Id}/elenco")">Renovar no Elenco →</a></div>
+}
 
 <div class="tiles">
     <div class="tile"><div class="k">Caixa</div><div class="v @(d.Cash < 0 ? "bad" : "")">@Fmt.Money(d.Cash)</div></div>
-    <div class="tile"><div class="k">Patrocínio / folha</div><div class="v small">@Fmt.Money(d.WeeklySponsor) / @Fmt.Money(d.WeeklyPayroll)</div><div class="muted small">por semana</div></div>
+    <div class="tile"><div class="k">Patrocínio / folha</div><div class="v small">@Fmt.Money(d.WeeklySponsor) / @Fmt.Money(d.WeeklyPayroll)</div><div class="muted small">por semana@(d.Sponsor is null ? "" : $" · {d.Sponsor}")</div></div>
     <div class="tile"><div class="k">Confiança da diretoria</div><div class="v @(d.BoardConfidence < 25 ? "bad" : "")">@d.BoardConfidence</div><div class="bar"><i style="width:@(d.BoardConfidence)%"></i></div></div>
     <div class="tile"><div class="k">Meta da temporada</div><div class="v small">@d.Goal</div></div>
     <div class="tile"><div class="k">Prestígio</div><div class="v">@Fmt.Num(d.Prestige, "0")</div><div class="bar"><i style="width:@(d.Prestige)%"></i></div></div>

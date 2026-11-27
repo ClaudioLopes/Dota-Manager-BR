@@ -11,6 +11,38 @@
     }
 </div>
 
+@if (received.Count > 0)
+{
+    <section class="panel" style="margin-bottom:1rem">
+        <h2>Propostas pelos seus jogadores</h2>
+        <table>
+            <thead><tr><th>Jogador</th><th>Time interessado</th><th class="num">Taxa</th><th class="num">Valor de mercado</th><th class="num">Salário lá</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var o in received)
+                {
+                    <tr>
+                        <td><b>@o.Player.Nick</b> <span class="muted small">@Fmt.Pos(o.Player.Position) · Ov @Fmt.Num(o.Player.Overall) · moral @o.Player.Morale</span></td>
+                        <td>@o.From.Name</td>
+                        <td class="num">@Fmt.Money(o.Fee)</td>
+                        <td class="num muted">@Fmt.Money(o.Player.MarketValue)</td>
+                        <td class="num small">@Fmt.Money(o.Salary)/sem</td>
+                        <td class="small">@(o.Status == "Pendente" ? $"vale até a semana {o.ExpiresWeek}" : o.Status.ToLowerInvariant())</td>
+                        <td>
+                            @if (o.Status == "Pendente")
+                            {
+                                <button class="primary" @onclick="@(() => Answer(o, true))">Vender</button>
+                                <button @onclick="@(() => Answer(o, false))">Recusar</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted small">Recusar a saída de quem pediu transferência derruba a moral dele. A proposta vence quando você avança a semana.</p>
+        <Notice Result="answer" />
+    </section>
+}
+
 <div class="grid g-side">
     <section class="panel flush">
         <div class="row" style="padding:1rem 1.1rem">
@@ -53,6 +85,10 @@
         else
         {
             <PlayerCard P="selected" />
+            <div class="row small" style="margin-top:.6rem">
+                <button @onclick="ToggleWatch">@(selected.Watched ? "Parar de observar" : "Observar (scout)")</button>
+                <span class="muted">observado por @selected.ScoutWeeks semana(s): a faixa de potencial estreita com o tempo</span>
+            </div>
             <h2 style="margin-top:1rem">Proposta</h2>
             <div class="grid g2" style="gap:.6rem">
                 <label>Salário semanal (US$)<input type="number" step="100" @bind="salary" /></label>
@@ -86,12 +122,28 @@
     private double salary, fee;
     private int seasons = 2;
     private string role = "Titular";
-    private CommandResultDto? result;
+    private CommandResultDto? result, answer;
+    private List<ReceivedOfferDto> received = [];
 
     protected override async Task OnParametersSetAsync()
     {
         dash = await Api.Dashboard(Id);
+        received = await Api.ReceivedOffers(Id) ?? [];
         await Load();
+    }
+
+    private async Task Answer(ReceivedOfferDto o, bool accept)
+    {
+        answer = await Api.AnswerOffer(Id, o.Id, accept);
+        received = await Api.ReceivedOffers(Id) ?? [];
+        dash = await Api.Dashboard(Id);
+    }
+
+    private async Task ToggleWatch()
+    {
+        if (selected is null) return;
+        result = await Api.Watch(Id, selected.Id, !selected.Watched);
+        if (result.Ok) selected = selected with { Watched = !selected.Watched };
     }
 
     private async Task Load() => players = await Api.Players(Id, freeOnly, position == 0 ? null : position, search) ?? [];

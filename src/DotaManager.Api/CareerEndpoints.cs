@@ -86,6 +86,63 @@ public static partial class CareerEndpoints
                 return g.ServiceFor(career).MakeOffer(career, new Offer(req.PlayerId, req.WeeklySalary, req.Seasons, role, req.TransferFee));
             }));
 
+        c.MapPost("/renew", (int careerId, RenewRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career =>
+                Enum.TryParse<ContractRole>(req.Role, true, out var role)
+                    ? g.ServiceFor(career).RenewContract(career, req.PlayerId, req.WeeklySalary, req.Seasons, role)
+                    : CommandResult.Fail("Papel inválido (Titular ou Reserva).")));
+
+        // Propostas da IA pelos seus jogadores (as da temporada, mais recentes primeiro).
+        c.MapGet("/offers/received", (int careerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career => career.ReceivedOffers
+                .Where(o => o.Season == career.Season && career.Players.ContainsKey(o.PlayerId))
+                .OrderByDescending(o => o.Id).Select(o => Mapping.Offer(g, career, o)).ToList()));
+
+        c.MapPost("/offers/received/{offerId:int}/accept", (int careerId, int offerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).AcceptReceivedOffer(career, offerId)));
+
+        c.MapPost("/offers/received/{offerId:int}/reject", (int careerId, int offerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).RejectReceivedOffer(career, offerId)));
+
+        // Coaches (seção 8.4).
+        c.MapGet("/coaches", (int careerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career =>
+            {
+                var svc = g.ServiceFor(career);
+                var current = career.HumanTeam.Coach;
+                return new CoachMarketDto(current is null ? null : Mapping.Coach(current),
+                    svc.CoachMarket(career).Select((k, i) => new CoachOfferDto(i, Mapping.Coach(k), svc.CoachHireCost(career, k))).ToList());
+            }));
+
+        c.MapPost("/coaches/{index:int}/hire", (int careerId, int index, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).HireCoach(career, index)));
+
+        // Patrocínio com meta e bônus (seção 8.5).
+        c.MapGet("/sponsors", (int careerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career => new SponsorsDto(
+                career.Sponsor?.Season == career.Season ? Mapping.Sponsor(career.Sponsor) : null,
+                career.SponsorOffers.Where(o => o.Season == career.Season).Select(Mapping.Sponsor).ToList(),
+                g.ServiceFor(career).SponsorChoicePending(career), g.ContextFor(career).Config.Office.SponsorDeadlineWeek)));
+
+        c.MapPost("/sponsors/{dealId:int}/choose", (int careerId, int dealId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).ChooseSponsor(career, dealId)));
+
+        // Scouting (seção 5.5): relatório do adversário (próximo, ou ?teamId=) e lista de observação.
+        c.MapGet("/scouting", (int careerId, int? teamId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career =>
+            {
+                var (report, message) = g.ServiceFor(career).ScoutReport(career, teamId);
+                return new ScoutingDto(report is not null, message, report is null ? null : Mapping.Scout(g, career, report),
+                    career.ScoutWatch.Where(career.Players.ContainsKey).Select(id => Mapping.Player(g, career, career.Players[id])).ToList(),
+                    g.ContextFor(career).Config.Office.ScoutWatchMax);
+            }));
+
+        c.MapPost("/scouting/watch/{playerId:int}", (int careerId, int playerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).Watch(career, playerId, true)));
+
+        c.MapDelete("/scouting/watch/{playerId:int}", (int careerId, int playerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).Watch(career, playerId, false)));
+
         c.MapPost("/release/{playerId:int}", (int careerId, int playerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career => g.ServiceFor(career).Release(career, playerId)));
 

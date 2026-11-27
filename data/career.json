@@ -68,17 +68,17 @@
       },
       {
         "code": "SEA",
-        "name": "Sudeste Asi\u00E1tico",
+        "name": "Sudeste Asiático",
         "talentModifier": 0
       },
       {
         "code": "NA",
-        "name": "Am\u00E9rica do Norte",
+        "name": "América do Norte",
         "talentModifier": -0.2
       },
       {
         "code": "SA",
-        "name": "Am\u00E9rica do Sul",
+        "name": "América do Sul",
         "talentModifier": -0.1
       }
     ],
@@ -308,5 +308,46 @@
     "coachCutAfterWeeks": 8,
     "coachUpgradeMaxQuality": 18,
     "overBudgetMargin": 1.15
+  },
+  "office": {
+    "renewalWarningWeek": 20,
+    "renewHappyMorale": 70,
+    "renewHappyRatio": 0.9,
+    "renewUnhappyRatio": 1.15,
+    "renewStarterDiscount": 0.05,
+    "incomingOfferChance": 0.35,
+    "incomingOfferUnhappyBonus": 0.3,
+    "incomingOfferMinGain": 0.8,
+    "incomingOfferFeeMin": 1.0,
+    "incomingOfferFeeMax": 1.35,
+    "incomingOfferUnhappyFee": 0.9,
+    "rejectUnhappyMorale": -8,
+    "coachMarketSize": 6,
+    "coachSigningWeeks": 4,
+    "coachSeveranceWeeks": 4,
+    "sponsorDeadlineWeek": 2,
+    "sponsorBalancedShare": 0.85,
+    "sponsorAmbitiousShare": 0.7,
+    "sponsorBalancedBonus": 2.0,
+    "sponsorAmbitiousBonus": 3.0,
+    "sponsorNames": [
+      "Voltaica Energéticos",
+      "Nébula Periféricos",
+      "Ferrovia Telecom",
+      "Cometa Banco Digital",
+      "Arara Cloud",
+      "Lótus Seguros",
+      "Quartzo Hardware",
+      "Maré Bebidas",
+      "Bússola Viagens",
+      "Faísca Delivery",
+      "Granito Cadeiras",
+      "Órbita Internet"
+    ],
+    "scoutHalfWidth": 3,
+    "scoutWeeksPerPoint": 4,
+    "scoutOwnBonusWeeks": 8,
+    "scoutWatchMax": 5,
+    "scoutReportTopHeroes": 6
   }
 }

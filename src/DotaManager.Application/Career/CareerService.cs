@@ -86,6 +86,40 @@ public sealed class CareerService(CareerContext ctx)
         return new CommandResult(r.Accepted, r.Reason);
     }
 
+    /// <summary>Renovação (seção 8.2): só no último ano do contrato; o jogador aceita conforme moral e salário pedido.</summary>
+    public CommandResult RenewContract(CareerState c, int playerId, double weeklySalary, int seasons, ContractRole role) =>
+        From(Renewal.Renew(ctx, c, c.HumanTeam, playerId, weeklySalary, seasons, role));
+
+    public CommandResult AcceptReceivedOffer(CareerState c, int offerId) => From(IncomingOffers.Accept(ctx, c, offerId));
+
+    public CommandResult RejectReceivedOffer(CareerState c, int offerId) => From(IncomingOffers.Reject(ctx, c, offerId));
+
+    /// <summary>Coaches disponíveis nesta temporada (seção 8.4).</summary>
+    public IReadOnlyList<Coach> CoachMarket(CareerState c) => CoachOffice.Market(ctx, c);
+
+    public double CoachHireCost(CareerState c, Coach coach) => CoachOffice.HireCost(ctx, c.HumanTeam, coach);
+
+    public CommandResult HireCoach(CareerState c, int index) => From(CoachOffice.Hire(ctx, c, index));
+
+    public CommandResult ChooseSponsor(CareerState c, int dealId) => From(Sponsors.Choose(ctx, c, dealId));
+
+    public bool SponsorChoicePending(CareerState c) => Sponsors.ChoicePending(ctx, c);
+
+    public CommandResult Watch(CareerState c, int playerId, bool watch) => From(Scouting.Watch(ctx, c, playerId, watch));
+
+    /// <summary>Relatório do adversário: exige 1 slot de "Scouting do adversário" no plano da semana.</summary>
+    public (ScoutReport? Report, string Message) ScoutReport(CareerState c, int? teamId)
+    {
+        if (c.HumanTeam.Training.Of(TrainingType.Scouting) == 0)
+            return (null, "Coloque 1 slot de \"Scouting do adversário\" no plano de treino para o scout preparar o relatório.");
+        var id = teamId ?? Scouting.NextOpponent(c);
+        if (id is null) return (null, "Sem adversário marcado por enquanto.");
+        if (!c.Teams.ContainsKey(id.Value) || id == c.HumanTeamId) return (null, "Time inválido.");
+        return (Scouting.Report(ctx, c, id.Value), "OK");
+    }
+
+    private static CommandResult From(OfferResult r) => new(r.Accepted, r.Reason);
+
     /// <summary>Rescisão (seção 8.2): custa 50% dos salários restantes; o elenco não fica abaixo de 5.</summary>
     public CommandResult Release(CareerState c, int playerId)
     {

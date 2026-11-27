@@ -24,7 +24,8 @@ public sealed record DashboardDto(
     int CareerId, int Season, int Week, string Phase, TeamRefDto Team, double Cash, double WeeklySponsor, double WeeklyPayroll,
     double Prestige, double BoardConfidence, string Goal, bool Fired, bool TransferWindowOpen, bool LiveDraftPending,
     double Teamplay, double MetaFamiliarity, int? LeaguePosition, FixtureDto? NextFixture, IReadOnlyList<FixtureDto> RecentFixtures,
-    int UnreadMessages, IReadOnlyList<InboxDto> LatestMessages, string MetaPatch);
+    int UnreadMessages, IReadOnlyList<InboxDto> LatestMessages, string MetaPatch,
+    int PendingOffers = 0, bool SponsorChoicePending = false, int ExpiringContracts = 0, string? Sponsor = null);
 
 public sealed record HeroPoolDto(int HeroId, string Name, string IconUrl, string Tier, double Mastery, bool Signature);
 
@@ -34,7 +35,8 @@ public sealed record PlayerDto(
     int Id, string Nick, string RealName, string Nationality, int Age, int Position, string Archetype, double Overall,
     IReadOnlyDictionary<string, int> Attributes, int PotentialMin, int PotentialMax, double Morale, double Fatigue, double Form,
     IReadOnlyList<string> Traits, IReadOnlyList<HeroPoolDto> Heroes, ContractDto? Contract, TeamRefDto? Team,
-    double MarketValue, double SalaryDemand, int UnavailableWeeks);
+    double MarketValue, double SalaryDemand, int UnavailableWeeks,
+    int ScoutWeeks = 0, bool Watched = false, bool CanRenew = false, double? RenewMinimum = null);
 
 public sealed record CoachDto(string Name, double Quality, double Draft, double PeopleManagement, double WeeklySalary);
 
@@ -92,3 +94,25 @@ public sealed record LiveDraftDto(
 public sealed record DraftActionRequest(int HeroId, int Slot);
 
 public sealed record MetaHeroDto(int HeroId, string Name, string ImgUrl, string Tier, double HeroPower, int[] Positions);
+
+public sealed record RenewRequest(int PlayerId, double WeeklySalary, int Seasons, string Role);
+
+public sealed record ReceivedOfferDto(
+    int Id, PlayerDto Player, TeamRefDto From, double Fee, double Salary, int Week, int ExpiresWeek, string Status);
+
+public sealed record CoachOfferDto(int Index, CoachDto Coach, double HireCost);
+
+public sealed record CoachMarketDto(CoachDto? Current, IReadOnlyList<CoachOfferDto> Available);
+
+public sealed record SponsorDealDto(int Id, string Name, double Weekly, string? Goal, double Bonus, bool Paid);
+
+public sealed record SponsorsDto(SponsorDealDto? Current, IReadOnlyList<SponsorDealDto> Offers, bool CanChoose, int DeadlineWeek);
+
+public sealed record ScoutHeroDto(int HeroId, string Name, string IconUrl, int Count, int Wins);
+
+public sealed record ScoutReportDto(
+    TeamRefDto Team, string Style, double Strength, int SeriesWins, int SeriesLosses, int GamesAnalysed,
+    IReadOnlyList<ScoutHeroDto> TopPicks, IReadOnlyList<ScoutHeroDto> TopBans, IReadOnlyList<PlayerDto> Lineup);
+
+public sealed record ScoutingDto(
+    bool ReportAvailable, string Message, ScoutReportDto? Report, IReadOnlyList<PlayerDto> Watchlist, int WatchMax);

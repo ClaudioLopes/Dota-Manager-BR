@@ -76,6 +76,7 @@ public static class WorldGenerator
         Competition.ScheduleSeason(ctx, c);
         c.Message(InboxKind.Diretoria, $"Bem-vindo à {human.Name}",
             $"A diretoria espera: {Board.Describe(c.Goal)}. Caixa inicial: US$ {human.Cash:N0}.");
+        Sponsors.Offer(ctx, c);
         return c;
     }
 

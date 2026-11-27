@@ -10,6 +10,8 @@
     <span class="muted">Caixa @Fmt.Money(team.Cash) · folha @Fmt.Money(team.WeeklyPayroll)/sem · teamplay @team.Teamplay · títulos @team.Titles · Aegis @team.Aegis</span>
 </div>
 
+<Notice Result="result" />
+
 <div class="grid g-side">
     <section class="panel flush">
         <h2>Elenco (@team.Roster.Count/7)</h2>
@@ -19,7 +21,7 @@
                 @foreach (var p in team.Roster)
                 {
                     var starter = Array.IndexOf(team.Starters, p.Id);
-                    <tr class="clickable @(selected?.Id == p.Id ? "sel" : "")" @onclick="@(() => selected = p)">
+                    <tr class="clickable @(selected?.Id == p.Id ? "sel" : "")" @onclick="@(() => Select(p))">
                         <td>@(starter >= 0 ? $"{starter + 1}" : "R")</td>
                         <td><b>@p.Nick</b> @(p.Id == team.CaptainId ? "(C)" : "") <span class="muted small">@Fmt.Pos(p.Position)</span></td>
                         <td class="num @Fmt.AttrClass(p.Overall)">@Fmt.Num(p.Overall)</td>
@@ -29,7 +31,7 @@
                         <td class="num">@Fmt.Num(p.Form, "+0.0;-0.0;0")</td>
                         <td>@foreach (var h in p.Heroes.Take(3)) { <img class="hero-ico" src="@h.IconUrl" title="@h.Name @h.Mastery" alt="" /> }</td>
                         <td class="num small">@(p.Contract is { } k ? Fmt.Money(k.WeeklySalary) : "")</td>
-                        <td class="small">@(p.UnavailableWeeks > 0 ? "fora" : "")</td>
+                        <td class="small">@(p.UnavailableWeeks > 0 ? "fora" : "") @(p.CanRenew ? "fim do contrato" : "")</td>
                     </tr>
                 }
             </tbody>
@@ -55,7 +57,6 @@
                 </label>
             </div>
             <div class="row" style="margin-top:.8rem"><button class="primary" @onclick="SaveLineup">Salvar escalação</button></div>
-            <Notice Result="result" />
         </div>
     </section>
 
@@ -64,6 +65,25 @@
         else
         {
             <PlayerCard P="selected" />
+            @if (selected.CanRenew)
+            {
+                <h2 style="margin-top:1rem">Renovar contrato</h2>
+                <p class="muted small">
+                    O contrato acaba nesta temporada: sem renovação, @selected.Nick vira agente livre na virada.
+                    @if (selected.RenewMinimum is { } min) { <span>Aceita a partir de <b>@Fmt.Money(min)</b>/sem como @selected.Contract!.Role.ToLowerInvariant() (pede @Fmt.Money(selected.SalaryDemand); moral alta dá desconto).</span> }
+                    else { <span class="bad">Do jeito que está, não quer renovar.</span> }
+                </p>
+                <div class="grid g3" style="gap:.6rem">
+                    <label>Salário semanal (US$)<input type="number" step="100" @bind="renewSalary" /></label>
+                    <label>Duração
+                        <select @bind="renewSeasons"><option value="1">1 temporada</option><option value="2">2 temporadas</option><option value="3">3 temporadas</option></select>
+                    </label>
+                    <label>Papel
+                        <select @bind="renewRole"><option value="Titular">Titular</option><option value="Reserva">Reserva</option></select>
+                    </label>
+                </div>
+                <div class="row" style="margin-top:.6rem"><button class="primary" @onclick="Renew">Propor renovação</button></div>
+            }
             <div class="row" style="margin-top:1rem">
                 <button disabled="@(team.Roster.Count <= 5)" @onclick="Release">Rescindir contrato</button>
                 <span class="muted small">custa 50% dos salários restantes</span>
@@ -89,6 +109,25 @@
         lineup = [.. team.Starters];
         captain = team.CaptainId;
         selected = selected is null ? null : team.Roster.FirstOrDefault(p => p.Id == selected.Id);
+    }
+
+    private double renewSalary;
+    private int renewSeasons = 2;
+    private string renewRole = "Titular";
+
+    private void Select(PlayerDto p)
+    {
+        selected = p;
+        renewRole = p.Contract?.Role ?? "Titular";
+        renewSalary = Math.Ceiling((p.RenewMinimum ?? p.SalaryDemand) / 100) * 100;
+        result = null;
+    }
+
+    private async Task Renew()
+    {
+        if (selected is null) return;
+        result = await Api.Renew(Id, new RenewRequest(selected.Id, renewSalary, renewSeasons, renewRole));
+        await Load();
     }
 
     private async Task SaveLineup()

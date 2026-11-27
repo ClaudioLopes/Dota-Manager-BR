@@ -100,8 +100,42 @@ public sealed record DraftGuidelines
     public DraftStyle Style { get; init; } = DraftStyle.Nenhum;
 }
 
-/// <summary>Resumo de um jogo da série (o log completo fica no MatchResult quando há narração).</summary>
-public sealed record GameSummary(int Winner, double DurationMin, int KillsA, int KillsB, string KeyFactor, int Seed);
+/// <summary>
+/// Resumo de um jogo da série (o log completo fica no MatchResult quando há narração). Picks e bans por time
+/// (HeroId) alimentam o relatório de scouting do adversário (seção 2, item 4).
+/// </summary>
+public sealed record GameSummary(int Winner, double DurationMin, int KillsA, int KillsB, string KeyFactor, int Seed,
+    int[]? PicksA = null, int[]? PicksB = null, int[]? BansA = null, int[]? BansB = null);
+
+public enum OfferStatus { Pendente, Aceita, Recusada, Expirada }
+
+/// <summary>Proposta de um time da IA por um jogador do time humano (seção 8.1).</summary>
+public sealed class ReceivedOffer
+{
+    public int Id { get; set; }
+    public int PlayerId { get; set; }
+    public int FromTeamId { get; set; }
+    public double Fee { get; set; }
+    public double Salary { get; set; }
+    public int Season { get; set; }
+    public int Week { get; set; }
+    /// <summary>Vale até o fim desta semana (inclusive).</summary>
+    public int ExpiresWeek { get; set; }
+    public OfferStatus Status { get; set; }
+}
+
+/// <summary>Contrato de patrocínio de uma temporada com meta e bônus (seção 8.5).</summary>
+public sealed class SponsorDeal
+{
+    public int Id { get; set; }
+    public required string Name { get; set; }
+    public double Weekly { get; set; }
+    /// <summary>Meta do contrato; null = patrocínio fixo, sem bônus.</summary>
+    public SeasonGoal? Goal { get; set; }
+    public double Bonus { get; set; }
+    public int Season { get; set; }
+    public bool Paid { get; set; }
+}
 
 /// <summary>Uma série (BO1/BO3/BO5) do calendário. Winner: TeamA ou TeamB; −1 enquanto não jogada.</summary>
 public sealed class Fixture

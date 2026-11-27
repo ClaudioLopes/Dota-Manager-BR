@@ -244,6 +244,9 @@ public static class CareerEngine
         var rng = WeekRng(c, 3);
         WeeklyFinances(ctx, c);
         WeeklyCare.EndOfWeek(ctx, c, rng, week);
+        Scouting.Observe(ctx, c, week);
+        if (!options.Autopilot) Renewal.Warn(ctx, c);
+        Sponsors.Deadline(ctx, c);
 
         if (c.Week == cal.PlayoffFinalWeek) CloseRegionalSeason(ctx, c);
         if (c.Week == cal.QualifierWeeks[^1]) CloseQualifier(ctx, c);
@@ -253,6 +256,8 @@ public static class CareerEngine
 
         if (c.Week >= cal.SeasonWeeks) OffSeason.Rollover(ctx, c, rng);
         else c.Week++;
+        // Propostas da IA pelos jogadores do humano chegam para a semana que começa (RNG próprio: não mexe no resto).
+        if (!options.Autopilot) IncomingOffers.Generate(ctx, c, WeekRng(c, 4));
     }
 
     private static void WeeklyFinances(CareerContext ctx, CareerState c)

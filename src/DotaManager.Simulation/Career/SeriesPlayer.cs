@@ -82,7 +82,10 @@ public static class SeriesPlayer
         var radiantIsA = s.Radiant.Id == f.TeamA;
         var killsA = radiantIsA ? result.Kills[0] : result.Kills[1];
         var killsB = radiantIsA ? result.Kills[1] : result.Kills[0];
-        f.Games.Add(new GameSummary(winnerTeam, result.DurationMin, killsA, killsB, result.KeyFactor.Sentence, s.Seed));
+        int[] Ids(IEnumerable<int> heroes) => heroes.Select(h => ctx.Meta.HeroIds[h]).ToArray();
+        var (sideA, sideB) = radiantIsA ? (0, 1) : (1, 0);
+        f.Games.Add(new GameSummary(winnerTeam, result.DurationMin, killsA, killsB, result.KeyFactor.Sentence, s.Seed,
+            Ids(draft.Picks[sideA]), Ids(draft.Picks[sideB]), Ids(draft.Bans[sideA]), Ids(draft.Bans[sideB])));
 
         AfterGame(ctx, c, result, [radiant, dire], [s.Radiant, s.Dire], draft, week);
         if (f.TeamA == c.HumanTeamId || f.TeamB == c.HumanTeamId)

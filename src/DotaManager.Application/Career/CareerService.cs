@@ -1,0 +1,78 @@
+using DotaManager.Domain.Career;
+using DotaManager.Domain.Draft;
+using DotaManager.Simulation.Career;
+using CareerState = DotaManager.Domain.Career.Career;
+
+namespace DotaManager.Application.Career;
+
+/// <summary>Resultado de um comando do manager: ok ou o motivo da recusa.</summary>
+public sealed record CommandResult(bool Ok, string Message)
+{
+    public static CommandResult Success(string message = "OK") => new(true, message);
+    public static CommandResult Fail(string message) => new(false, message);
+}
+
+/// <summary>
+/// Casos de uso da semana (DESIGN.md 9.1): o que o manager humano decide antes de avançar a semana.
+/// Valida e delega para a Simulation; a persistência entra na Fase 4.
+/// </summary>
+public sealed class CareerService(CareerContext ctx)
+{
+    public CareerState NewCareer(NewCareerOptions options) => WorldGenerator.Create(ctx, options);
+
+    public WeekReport AdvanceWeek(CareerState c) =>
+        c.Fired
+            ? throw new InvalidOperationException("Manager demitido: a carreira terminou.")
+            : CareerEngine.AdvanceWeek(ctx, c, new AdvanceOptions { Autopilot = false });
+
+    /// <summary>Plano de treino: exatamente 10 slots (seção 5).</summary>
+    public CommandResult SetTrainingPlan(CareerState c, TrainingPlan plan)
+    {
+        if (plan.Total != TrainingPlan.SlotsPerWeek) return CommandResult.Fail($"Distribua exatamente {TrainingPlan.SlotsPerWeek} slots (agora: {plan.Total}).");
+        if (plan.Slots.Values.Any(v => v < 0)) return CommandResult.Fail("Slots não podem ser negativos.");
+        if (plan.Of(TrainingType.Scouting) > 1) return CommandResult.Fail("Scouting do adversário usa no máximo 1 slot.");
+        c.HumanTeam.Training = plan;
+        return CommandResult.Success();
+    }
+
+    /// <summary>Escalação: 5 jogadores distintos do elenco, um por posição, e o capitão entre eles.</summary>
+    public CommandResult SetLineup(CareerState c, int[] starters, int captainId)
+    {
+        var team = c.HumanTeam;
+        if (starters.Length != 5 || starters.Distinct().Count() != 5) return CommandResult.Fail("Escale 5 jogadores diferentes.");
+        if (starters.Any(id => !team.Roster.Contains(id))) return CommandResult.Fail("Só jogadores do elenco.");
+        if (!starters.Contains(captainId)) return CommandResult.Fail("O capitão precisa estar entre os titulares.");
+        var changes = starters.Where((id, pos) => team.Starters[pos] >= 0 && team.Starters[pos] != id).Count();
+        if (changes > 0)
+            team.Teamplay = Math.Clamp(team.Teamplay + ctx.Config.Training.TeamplayPerStarterChange * changes, 0, 100);
+        team.Starters = [.. starters];
+        team.CaptainId = captainId;
+        return CommandResult.Success(changes > 0 ? $"{changes} troca(s) de titular: teamplay −{-ctx.Config.Training.TeamplayPerStarterChange * changes:0}." : "Escalação mantida.");
+    }
+
+    /// <summary>Instruções de draft (seção 6.2): até 3 bans prioritários e um estilo.</summary>
+    public CommandResult SetDraftInstructions(CareerState c, DraftInterference level, IReadOnlyList<int> priorityBans, DraftStyle style)
+    {
+        if (priorityBans.Count > 3) return CommandResult.Fail("No máximo 3 bans prioritários.");
+        if (priorityBans.Any(id => ctx.Meta.IndexOf(id) < 0)) return CommandResult.Fail("Herói desconhecido nos bans.");
+        c.HumanTeam.Guidelines = new DraftGuidelines { Level = level, PriorityBans = [.. priorityBans], Style = style };
+        return CommandResult.Success();
+    }
+
+    public CommandResult MakeOffer(CareerState c, Offer offer)
+    {
+        var r = Offers.Make(ctx, c, c.HumanTeam, offer);
+        return new CommandResult(r.Accepted, r.Reason);
+    }
+
+    /// <summary>Rescisão (seção 8.2): custa 50% dos salários restantes; o elenco não fica abaixo de 5.</summary>
+    public CommandResult Release(CareerState c, int playerId)
+    {
+        var team = c.HumanTeam;
+        if (!team.Roster.Contains(playerId)) return CommandResult.Fail("Jogador não está no elenco.");
+        if (team.Roster.Count <= ctx.Config.Economy.RosterMin) return CommandResult.Fail($"O elenco não pode ficar com menos de {ctx.Config.Economy.RosterMin}.");
+        var cost = AiManager.ReleaseCost(ctx, c, c.Contracts[playerId]);
+        AiManager.Release(ctx, c, team, c.Players[playerId]);
+        return CommandResult.Success($"Rescisão paga: US$ {cost:N0}.");
+    }
+}

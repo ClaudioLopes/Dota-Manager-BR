@@ -9,7 +9,7 @@ Jogo de navegador, gratuito e sem fins comerciais, em que você é o manager de 
 | `src/DotaManager.Domain` | Entidades e regras puras (MetaSnapshot, HeroMeta, HeroPair) |
 | `src/DotaManager.Simulation` | Geração de jogadores, IA de draft, motor de partida com narração e fator decisivo, harness de calibração e backtest. Sem I/O; RNG com seed (`IRandomSource`) |
 | `src/DotaManager.Meta` | Cliente OpenDota e cálculo do snapshot (HeroPower, tiers, counters, sinergia, posições, curvas) |
-| `src/DotaManager.Application` | Casos de uso e portas (`IMetaSnapshotStore`) |
+| `src/DotaManager.Application` | Casos de uso (`CareerService`: treino, escalação, draft, propostas) e portas (`IMetaSnapshotStore`) |
 | `src/DotaManager.Infrastructure` | EF Core + SQLite, `MetaSyncJob` (diário 05:00 UTC), carga do seed |
 | `src/DotaManager.Api` | REST (`GET /api/meta/heroes`) |
 | `src/DotaManager.Web` | Blazor WebAssembly (Fase 4) |

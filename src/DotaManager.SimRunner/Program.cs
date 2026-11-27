@@ -73,6 +73,23 @@ Console.WriteLine($"Patch {meta.Patch}, {meta.Count} heróis, priors de draft: {
 var allPassed = true;
 var sw = Stopwatch.StartNew();
 
+if (args.Contains("--dump-career"))
+{
+    await File.WriteAllTextAsync(DataFile("career.json"), new CareerConfig().ToJson());
+    Console.WriteLine($"Gravado {DataFile("career.json")}");
+    return 0;
+}
+
+if (Arg("--career", "0") is var seasonsArg && int.Parse(seasonsArg) > 0)
+{
+    var careerConfig = CareerConfig.FromJson(await File.ReadAllTextAsync(DataFile("career.json")));
+    var weights = PositionWeights.FromJson(await File.ReadAllTextAsync(DataFile("position-weights.json")));
+    var careerCtx = new DotaManager.Simulation.Career.CareerContext(meta, balance, careerConfig, order, weights, archetypes, names, reserved, styles);
+    var watchArg = Arg("--watch", "");
+    var ok = CareerRun.Run(careerCtx, int.Parse(seasonsArg), seed, Arg("--region", "SA"), watchArg.Length > 0 ? watchArg : null);
+    return ok ? 0 : 1;
+}
+
 if (args.Contains("--debug-tiers"))
 {
     var team = harness.SyntheticTeam("A", 12);

@@ -16,6 +16,7 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
 - dotnet build
 - dotnet test
 - dotnet run --project src/DotaManager.SimRunner -c Release -- --matches 10000   (cenários 7.8 + metas reais + backtest; sai com 1 se algo falhar)
+- dotnet run --project src/DotaManager.SimRunner -c Release -- --career 3 [--seed 1] [--watch "Nome do Time"]   (critério da Fase 3: N temporadas no piloto automático, economia estável)
 - SimRunner: --only scenarios|targets|backtest, --set match.k=45 (muda uma constante só na execução), --save-balance (grava o balance com os --set), --sample 20 --out samples.md (partidas narradas para leitura)
 - dotnet run --project src/DotaManager.DataLab -- sync-meta   (regera data/seed-meta.json a partir do OpenDota, ~3 min)
 - dotnet run --project src/DotaManager.DataLab -- tier-list
@@ -25,7 +26,11 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
 - dotnet run --project src/DotaManager.Api   (GET /api/meta/heroes)
 
 ## Estado
-- Fases 0, 1, 1.5 e 2 implementadas. Próxima: Fase 3 (carreira).
+- Fases 0, 1, 1.5, 2 e 3 implementadas. Próxima: Fase 4 (API e front). A carreira ainda é só em memória: persistir Career/Team/Contract/Fixture no EF (seção 9.2) entra com a API.
+- Carreira (Simulation/Career): WorldGenerator, Competition (liga, playoffs, qualificatório, TI suíço + dupla eliminação), SeriesPlayer, WeeklyCare (treino, fadiga, moral), AiManager (escalação, mercado, renovações), OffSeason, Board, CareerEngine.AdvanceWeek. Constantes em data/career.json.
+- Application/Career/CareerService: comandos do manager (treino, escalação, draft, propostas, rescisão) validados.
+- Economia (decisões da calibração, todas em career.json): curva de salário mais baixa que o "1k–15k" sugere (mediano ~US$ 3,5 mil); teto de folha da IA = patrocínio × 1,05 + (caixa − reserva) / 2 temporadas, limitado a +100% do patrocínio; compras pagas com excesso de caixa têm contrato de 1 temporada; 50% dos prêmios vão para o elenco; time rico melhora o coach, endividado troca por interino; endividado vende com 20% de desconto.
+- Limitação conhecida: a partir da 5ª temporada, 1–5 times da IA por temporada passam meses com caixa negativo (−30 mil a −500 mil). As 3 temporadas do critério de saída passam em 5 seeds. Balanceamento fino fica para a Fase 5.
 - Constantes do motor e do draft: data/balance.json (calibrado). Os padrões no código (BalanceConfig) são os do DESIGN.md; o arquivo é a fonte de verdade.
 - Desvios do DESIGN.md decididos na calibração (todos controlados pelo balance.json):
   - HeroPowerWeight: só parte da força do herói entra no rating; com a fórmula pura, um herói tier S valia mais que +5 de atributo.

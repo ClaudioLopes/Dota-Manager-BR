@@ -11,8 +11,9 @@ Jogo de navegador, gratuito e sem fins comerciais, em que você é o manager de 
 | `src/DotaManager.Meta` | Cliente OpenDota e cálculo do snapshot (HeroPower, tiers, counters, sinergia, posições, curvas) |
 | `src/DotaManager.Application` | Casos de uso (`CareerService`: treino, escalação, draft, propostas) e portas (`IMetaSnapshotStore`) |
 | `src/DotaManager.Infrastructure` | EF Core + SQLite, `MetaSyncJob` (diário 05:00 UTC), carga do seed |
-| `src/DotaManager.Api` | REST (`GET /api/meta/heroes`) |
-| `src/DotaManager.Web` | Blazor WebAssembly (Fase 4) |
+| `src/DotaManager.Api` | REST da seção 9.3 e hospedagem do front; carreiras salvas no SQLite |
+| `src/DotaManager.Web` | Blazor WebAssembly: painel, elenco, treino e draft, mercado, draft ao vivo, relatório da partida, tabela, TI, inbox |
+| `src/DotaManager.Contracts` | DTOs compartilhados entre Api e Web |
 | `src/DotaManager.SimRunner` | Calibração: cenários da seção 7.8, metas reais, backtest e partidas narradas |
 | `src/DotaManager.DataLab` | Ferramenta offline: `sync-meta`, `tier-list`, `real-data`, `verify` |
 | `tests/DotaManager.Tests` | xUnit com respostas gravadas da API |
@@ -20,9 +21,15 @@ Jogo de navegador, gratuito e sem fins comerciais, em que você é o manager de 
 ## Rodando
 
 ```powershell
+dotnet run --project src/DotaManager.Api --urls http://localhost:5199 --Meta:SyncEnabled=false
+```
+
+Depois abra http://localhost:5199 no navegador. Outros comandos:
+
+```powershell
 dotnet test
-dotnet run --project src/DotaManager.DataLab -- tier-list
-dotnet run --project src/DotaManager.Api
+dotnet run --project src/DotaManager.SimRunner -c Release -- --matches 10000
+dotnet run --project src/DotaManager.SimRunner -c Release -- --career 3
 ```
 
 `data/seed-meta.json` é o snapshot offline: o jogo e os testes rodam sem rede. Para regerar: `dotnet run --project src/DotaManager.DataLab -- sync-meta` (opcional: variável `OPENDOTA_API_KEY`).

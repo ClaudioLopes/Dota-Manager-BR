@@ -20,10 +20,31 @@ public sealed class CareerService(CareerContext ctx)
 {
     public CareerState NewCareer(NewCareerOptions options) => WorldGenerator.Create(ctx, options);
 
+    /// <summary>
+    /// Avança a semana. Com interferência "ao vivo", para no draft do time humano (report.AwaitingDraft); depois do
+    /// draft, chamar de novo continua a mesma semana.
+    /// </summary>
     public WeekReport AdvanceWeek(CareerState c) =>
         c.Fired
             ? throw new InvalidOperationException("Manager demitido: a carreira terminou.")
-            : CareerEngine.AdvanceWeek(ctx, c, new AdvanceOptions { Autopilot = false });
+            : CareerEngine.AdvanceWeek(ctx, c, new AdvanceOptions { Autopilot = false, AllowLiveDraft = true });
+
+    /// <summary>Estado do draft ao vivo: passo atual, bans, picks, sugestões da IA e DraftScore dos dois lados.</summary>
+    public DotaManager.Simulation.Draft.DraftEngine? LiveDraft(CareerState c) =>
+        c.LiveGame is null ? null : CareerEngine.LiveDraft(ctx, c);
+
+    public CommandResult LiveDraftAction(CareerState c, int heroId, int slot)
+    {
+        try
+        {
+            var (finished, message) = CareerEngine.ApplyLiveAction(ctx, c, heroId, slot);
+            return CommandResult.Success(finished ? $"Draft concluído. {message}" : message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return CommandResult.Fail(ex.Message);
+        }
+    }
 
     /// <summary>Plano de treino: exatamente 10 slots (seção 5).</summary>
     public CommandResult SetTrainingPlan(CareerState c, TrainingPlan plan)

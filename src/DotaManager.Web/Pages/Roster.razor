@@ -1,0 +1,108 @@
+@page "/c/{Id:int}/elenco"
+@inject Api Api
+
+<PageTitle>Elenco · Dota Manager</PageTitle>
+
+@if (team is null) { <p class="muted">Carregando…</p> return; }
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>@team.Team.Name</h1>
+    <span class="muted">Caixa @Fmt.Money(team.Cash) · folha @Fmt.Money(team.WeeklyPayroll)/sem · teamplay @team.Teamplay · títulos @team.Titles · Aegis @team.Aegis</span>
+</div>
+
+<div class="grid g-side">
+    <section class="panel flush">
+        <h2>Elenco (@team.Roster.Count/7)</h2>
+        <table>
+            <thead><tr><th>Pos</th><th>Jogador</th><th class="num">Ov</th><th class="num">Idade</th><th class="num">Moral</th><th class="num">Fadiga</th><th class="num">Forma</th><th>Heróis</th><th class="num">Salário</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in team.Roster)
+                {
+                    var starter = Array.IndexOf(team.Starters, p.Id);
+                    <tr class="clickable @(selected?.Id == p.Id ? "sel" : "")" @onclick="@(() => selected = p)">
+                        <td>@(starter >= 0 ? $"{starter + 1}" : "R")</td>
+                        <td><b>@p.Nick</b> @(p.Id == team.CaptainId ? "(C)" : "") <span class="muted small">@Fmt.Pos(p.Position)</span></td>
+                        <td class="num @Fmt.AttrClass(p.Overall)">@Fmt.Num(p.Overall)</td>
+                        <td class="num">@p.Age</td>
+                        <td class="num @(p.Morale < 30 ? "bad" : "")">@p.Morale</td>
+                        <td class="num @(p.Fatigue >= 75 ? "bad" : "")">@p.Fatigue</td>
+                        <td class="num">@Fmt.Num(p.Form, "+0.0;-0.0;0")</td>
+                        <td>@foreach (var h in p.Heroes.Take(3)) { <img class="hero-ico" src="@h.IconUrl" title="@h.Name @h.Mastery" alt="" /> }</td>
+                        <td class="num small">@(p.Contract is { } k ? Fmt.Money(k.WeeklySalary) : "")</td>
+                        <td class="small">@(p.UnavailableWeeks > 0 ? "fora" : "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div style="padding:1rem 1.1rem">
+            <h2>Escalação</h2>
+            <p class="muted small">Cada troca de titular derruba o teamplay em 15 pontos (seção 5.4). Jogar fora da posição principal rende menos.</p>
+            <div class="grid g3" style="gap:.6rem">
+                @for (var i = 0; i < 5; i++)
+                {
+                    var pos = i;
+                    <label>Pos @(pos + 1) · @Fmt.Pos(pos + 1)
+                        <select value="@lineup[pos]" @onchange="@(e => lineup[pos] = int.Parse(e.Value!.ToString()!))">
+                            @foreach (var p in team.Roster) { <option value="@p.Id">@p.Nick (@Fmt.Pos(p.Position), @Fmt.Num(p.Overall))</option> }
+                        </select>
+                    </label>
+                }
+                <label>Capitão (draft)
+                    <select @bind="captain">
+                        @foreach (var id in lineup.Distinct()) { var p = team.Roster.First(x => x.Id == id); <option value="@id">@p.Nick · Draft IQ @p.Attributes["DraftIq"]</option> }
+                    </select>
+                </label>
+            </div>
+            <div class="row" style="margin-top:.8rem"><button class="primary" @onclick="SaveLineup">Salvar escalação</button></div>
+            <Notice Result="result" />
+        </div>
+    </section>
+
+    <section class="panel">
+        @if (selected is null) { <p class="muted">Clique em um jogador para ver os detalhes.</p> }
+        else
+        {
+            <PlayerCard P="selected" />
+            <div class="row" style="margin-top:1rem">
+                <button disabled="@(team.Roster.Count <= 5)" @onclick="Release">Rescindir contrato</button>
+                <span class="muted small">custa 50% dos salários restantes</span>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private TeamDto? team;
+    private PlayerDto? selected;
+    private int[] lineup = new int[5];
+    private int captain;
+    private CommandResultDto? result;
+
+    protected override async Task OnParametersSetAsync() => await Load();
+
+    private async Task Load()
+    {
+        team = await Api.Team(Id);
+        if (team is null) return;
+        lineup = [.. team.Starters];
+        captain = team.CaptainId;
+        selected = selected is null ? null : team.Roster.FirstOrDefault(p => p.Id == selected.Id);
+    }
+
+    private async Task SaveLineup()
+    {
+        if (!lineup.Contains(captain)) captain = lineup[4];
+        result = await Api.Lineup(Id, new LineupRequest(lineup, captain));
+        await Load();
+    }
+
+    private async Task Release()
+    {
+        if (selected is null) return;
+        result = await Api.Release(Id, selected.Id);
+        selected = null;
+        await Load();
+    }
+}

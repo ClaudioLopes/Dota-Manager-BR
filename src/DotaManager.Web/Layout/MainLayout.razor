@@ -1,16 +1,40 @@
 ﻿@inherits LayoutComponentBase
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+@inject NavigationManager Nav
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
+<div class="shell">
+    <header class="topbar">
+        <a class="brand" href="">DOTA <span>MANAGER</span></a>
+        @if (CareerId is { } id)
+        {
+            <nav class="tabs">
+                <NavLink href="@($"c/{id}")" Match="NavLinkMatch.All">Painel</NavLink>
+                <NavLink href="@($"c/{id}/elenco")">Elenco</NavLink>
+                <NavLink href="@($"c/{id}/treino")">Treino e draft</NavLink>
+                <NavLink href="@($"c/{id}/mercado")">Mercado</NavLink>
+                <NavLink href="@($"c/{id}/tabela")">Tabela</NavLink>
+                <NavLink href="@($"c/{id}/ti")">The International</NavLink>
+                <NavLink href="@($"c/{id}/inbox")">Inbox</NavLink>
+            </nav>
+        }
+    </header>
+    <main class="content">
+        @Body
     </main>
 </div>
+
+@code {
+    private int? CareerId;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += (_, _) => { Resolve(); StateHasChanged(); };
+        Resolve();
+    }
+
+    /// <summary>Rotas da carreira começam com c/{id}.</summary>
+    private void Resolve()
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('/');
+        CareerId = path.Length >= 2 && path[0] == "c" && int.TryParse(path[1], out var id) ? id : null;
+    }
+}

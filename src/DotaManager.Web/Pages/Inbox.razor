@@ -1,0 +1,35 @@
+@page "/c/{Id:int}/inbox"
+@inject Api Api
+
+<PageTitle>Inbox · Dota Manager</PageTitle>
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>Inbox</h1>
+    <div class="spacer"></div>
+    <button @onclick="MarkAll">Marcar tudo como lido</button>
+</div>
+
+<section class="panel">
+    @if (messages.Count == 0) { <p class="muted">Nada por aqui ainda.</p> }
+    @foreach (var m in messages)
+    {
+        <div class="inbox-item @(m.Read ? "" : "unread")">
+            <div class="muted small">Temporada @m.Season, semana @m.Week · @m.Kind</div>
+            <div class="title">@m.Title</div>
+            @if (!string.IsNullOrWhiteSpace(m.Body)) { <div class="small muted">@m.Body</div> }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private List<InboxDto> messages = [];
+
+    protected override async Task OnParametersSetAsync() => messages = await Api.Inbox(Id) ?? [];
+
+    private async Task MarkAll()
+    {
+        await Api.MarkRead(Id);
+        messages = await Api.Inbox(Id) ?? [];
+    }
+}

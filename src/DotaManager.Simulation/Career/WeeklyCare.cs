@@ -53,7 +53,7 @@ public static class WeeklyCare
                     {
                         var perSlot = t.MasteryPerSlotMin + (t.MasteryPerSlotMax - t.MasteryPerSlotMin) * rng.NextDouble();
                         focus.Mastery = Math.Min(100, focus.Mastery + perSlot * slots * (p.Has(Trait.Versatil) ? 1.5 : 1));
-                        week.TrainedHeroes.Add((p.Id, focus.HeroId));
+                        week.TrainedHeroes.Add(WeekState.Key(p.Id, focus.HeroId));
                     }
                 }
                 if (type == TrainingType.EstrategiaDraft && p.Id == team.CaptainId)
@@ -139,7 +139,7 @@ public static class WeeklyCare
                 // Domínio cai sem jogar nem treinar o herói (seção 4.2)
                 foreach (var h in p.HeroPool)
                 {
-                    if (week.PlayedHeroes.Contains((p.Id, h.HeroId)) || week.TrainedHeroes.Contains((p.Id, h.HeroId))) continue;
+                    if (week.PlayedHeroes.Contains(WeekState.Key(p.Id, h.HeroId)) || week.TrainedHeroes.Contains(WeekState.Key(p.Id, h.HeroId))) continue;
                     var floor = h.Mastery >= tr.MasteryFloorThreshold ? tr.MasteryFloor : 0;
                     h.Mastery = Math.Max(Math.Min(h.Mastery, Math.Max(floor, h.Mastery - tr.MasteryDecayPerWeek)), h.IsSignature ? 85 : 0);
                 }

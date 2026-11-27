@@ -1,0 +1,8 @@
+@if (Result is { } r && !string.IsNullOrWhiteSpace(r.Message))
+{
+    <div class="msg @(r.Ok ? "ok" : "err")">@r.Message</div>
+}
+
+@code {
+    [Parameter] public CommandResultDto? Result { get; set; }
+}

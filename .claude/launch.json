@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dota-manager",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/DotaManager.Api", "--urls", "http://localhost:5199", "--Meta:SyncEnabled=false"],
+      "port": 5199
+    }
+  ]
+}

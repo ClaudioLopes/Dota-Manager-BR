@@ -118,10 +118,79 @@ public sealed class Fixture
     public int WinsA { get; set; }
     public int WinsB { get; set; }
     public List<GameSummary> Games { get; set; } = [];
-    public bool Played => Games.Count > 0;
+    /// <summary>Série decidida (alguém chegou às vitórias necessárias).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Played => Math.Max(WinsA, WinsB) >= BestOf / 2 + 1;
+    [System.Text.Json.Serialization.JsonIgnore]
     public int Winner => !Played ? -1 : WinsA > WinsB ? TeamA : TeamB;
+    [System.Text.Json.Serialization.JsonIgnore]
     public int Loser => !Played ? -1 : WinsA > WinsB ? TeamB : TeamA;
 }
+
+public sealed record ChampionEntry(int Season, string Tournament, int TeamId);
+
+/// <summary>Uma ação do draft ao vivo já aplicada (para reconstruir o estado entre requisições).</summary>
+public sealed record LiveDraftAction(int HeroIndex, int Slot, bool ByHuman);
+
+/// <summary>
+/// Jogo do time humano parado no draft ao vivo (seção 6.5). A semana fica pausada até o draft terminar.
+/// </summary>
+public sealed class LiveGame
+{
+    public int FixtureId { get; set; }
+    public int GameNumber { get; set; }
+    public int RadiantTeamId { get; set; }
+    public int DireTeamId { get; set; }
+    /// <summary>Lado do draft (0 = Radiant) que faz o first pick.</summary>
+    public int FirstPickSide { get; set; }
+    public int HumanSide { get; set; }
+    public int Seed { get; set; }
+    public int[] RadiantLineup { get; set; } = new int[5];
+    public int[] DireLineup { get; set; } = new int[5];
+    public List<LiveDraftAction> Actions { get; set; } = [];
+}
+
+/// <summary>O que a semana em resolução já fez (salvo junto com a carreira enquanto a semana está pausada).</summary>
+public sealed class WeekState
+{
+    public static long Key(int player, int hero) => player * 1_000_000L + hero;
+    public HashSet<long> PlayedHeroes { get; set; } = [];
+    public HashSet<long> TrainedHeroes { get; set; } = [];
+    public HashSet<int> Played { get; set; } = [];
+    public HashSet<int> Scouted { get; set; } = [];
+    public Dictionary<int, List<int>> SeriesResults { get; set; } = [];
+    public List<int> PlayedFixtures { get; set; } = [];
+    public List<int> HumanReports { get; set; } = [];
+    public int InboxBefore { get; set; }
+}
+
+/// <summary>Relatório pós-jogo de uma partida do time humano (seção 2, item 7).</summary>
+public sealed record MatchReport
+{
+    public int Id { get; init; }
+    public int FixtureId { get; init; }
+    public int GameNumber { get; init; }
+    public int Season { get; init; }
+    public int Week { get; init; }
+    public string Stage { get; init; } = "";
+    public int RadiantTeamId { get; init; }
+    public int DireTeamId { get; init; }
+    public int WinnerTeamId { get; init; }
+    public double DurationMin { get; init; }
+    public int[] Kills { get; init; } = new int[2];
+    public int[][] PicksHeroIds { get; init; } = [[], []];
+    public int[][] BansHeroIds { get; init; } = [[], []];
+    public string[][] PlayerNicks { get; init; } = [[], []];
+    public int[][] PlayerKills { get; init; } = [[], []];
+    public int[][] PlayerDeaths { get; init; } = [[], []];
+    public double[] DraftScore { get; init; } = new double[2];
+    public int FirstPickSide { get; init; }
+    public string KeyFactor { get; init; } = "";
+    public Dictionary<string, double> Factors { get; init; } = [];
+    public List<ReportEvent> Events { get; init; } = [];
+}
+
+public sealed record ReportEvent(double Minute, string Clock, string Kind, int Side, string Text);
 
 public sealed record InboxMessage(int Season, int Week, InboxKind Kind, string Title, string Body)
 {

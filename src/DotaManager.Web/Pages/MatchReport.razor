@@ -1,0 +1,63 @@
+@page "/c/{Id:int}/partida/{ReportId:int}"
+@inject Api Api
+
+<PageTitle>Partida · Dota Manager</PageTitle>
+
+@if (r is null) { <p class="muted">Carregando…</p> return; }
+
+<section class="panel" style="margin-bottom:1rem">
+    <div class="muted small" style="text-align:center">@Fmt.Stage(r.Stage) · jogo @r.GameNumber · temporada @r.Season, semana @r.Week · @Fmt.Clock(r.DurationMin)</div>
+    <div class="scoreboard">
+        <div><div class="side-r" style="font-size:1.3rem;font-weight:700">@r.Radiant.Name</div><div class="muted small">Radiant @(r.WinnerTeamId == r.Radiant.Id ? "· VITÓRIA" : "")</div></div>
+        <div class="kills"><span class="side-r">@r.Kills[0]</span> <span class="muted">–</span> <span class="side-d">@r.Kills[1]</span></div>
+        <div><div class="side-d" style="font-size:1.3rem;font-weight:700">@r.Dire.Name</div><div class="muted small">Dire @(r.WinnerTeamId == r.Dire.Id ? "· VITÓRIA" : "")</div></div>
+    </div>
+    <div class="keyfactor">@r.KeyFactor</div>
+    <div class="row small muted">
+        @foreach (var (k, v) in r.Factors.OrderByDescending(x => Math.Abs(x.Value)))
+        {
+            <span class="pill">@k: <span class="@(v >= 0 ? "side-r" : "side-d")">@Fmt.Num(v, "+0.0;-0.0;0")</span></span>
+        }
+        <span>(impacto na chance de vitória do Radiant, em pontos)</span>
+    </div>
+</section>
+
+<div class="grid g-side">
+    <section class="panel">
+        <h2>Linha do tempo</h2>
+        <div class="timeline">
+            @foreach (var e in r.Events)
+            {
+                <div class="ev s@(e.Side) @(Big(e.Kind) ? "big" : "")"><span class="t">@e.Clock</span><span class="x">@e.Text</span></div>
+            }
+        </div>
+    </section>
+    <section class="panel">
+        <h2>Draft</h2>
+        @for (var s = 0; s < 2; s++)
+        {
+            var side = s;
+            <h3 class="@(side == 0 ? "side-r" : "side-d")">@(side == 0 ? r.Radiant.Name : r.Dire.Name) · DraftScore @Fmt.Num(r.DraftScore[side], "0") @(r.FirstPickSide == side ? "· first pick" : "")</h3>
+            <table class="small" style="margin-bottom:.6rem">
+                <tbody>
+                    @foreach (var (p, i) in r.Players[side].Select((p, i) => (p, i)))
+                    {
+                        <tr><td class="muted">@(i + 1)</td><td><img class="hero-ico" src="@p.IconUrl" alt="" /></td><td>@p.HeroName</td><td>@p.Nick</td><td class="num">@p.Kills/@p.Deaths</td></tr>
+                    }
+                </tbody>
+            </table>
+            <div class="muted small" style="margin-bottom:1rem">Bans: @string.Join(", ", r.BanNames[side])</div>
+        }
+        <a href="@($"c/{Id}")">← Painel</a>
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    [Parameter] public int ReportId { get; set; }
+    private MatchReportDto? r;
+
+    protected override async Task OnParametersSetAsync() => r = await Api.Report(Id, ReportId);
+
+    private static bool Big(string kind) => kind is "Teamfight" or "Roshan" or "Barracks" or "Ancient" or "FirstBlood" or "Buyback";
+}

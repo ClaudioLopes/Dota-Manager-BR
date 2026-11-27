@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/DotaManager.Api/DotaManager.Api.csproj" />
     <Project Path="src/DotaManager.Application/DotaManager.Application.csproj" />
+    <Project Path="src/DotaManager.Contracts/DotaManager.Contracts.csproj" />
     <Project Path="src/DotaManager.DataLab/DotaManager.DataLab.csproj" />
     <Project Path="src/DotaManager.Domain/DotaManager.Domain.csproj" />
     <Project Path="src/DotaManager.Infrastructure/DotaManager.Infrastructure.csproj" />

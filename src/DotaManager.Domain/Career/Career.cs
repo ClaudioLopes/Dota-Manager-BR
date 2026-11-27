@@ -38,7 +38,15 @@ public sealed class Career
     /// <summary>Colocação final no TI da temporada atual (1 = campeão).</summary>
     public Dictionary<int, int> TiPlacement { get; set; } = [];
     /// <summary>Campeões por temporada: regional (por região) e do TI.</summary>
-    public List<(int Season, string Tournament, int TeamId)> Champions { get; set; } = [];
+    public List<ChampionEntry> Champions { get; set; } = [];
+    /// <summary>Semana em resolução, pausada no draft ao vivo (null quando nenhuma semana está aberta).</summary>
+    public WeekState? PendingWeek { get; set; }
+    /// <summary>Jogo do time humano esperando as escolhas do draft ao vivo.</summary>
+    public LiveGame? LiveGame { get; set; }
+    /// <summary>Relatórios das partidas do time humano (últimas 2 temporadas).</summary>
+    public List<MatchReport> MatchReports { get; set; } = [];
+    /// <summary>Derrotas seguidas com o manager conduzindo o draft (seção 6.2: com 3 o capitão pede autonomia).</summary>
+    public int LiveDraftLossStreak { get; set; }
     /// <summary>Histórico de forma: desempenho dos últimos jogos de cada jogador.</summary>
     public Dictionary<int, List<double>> RecentPerformance { get; set; } = [];
     /// <summary>Semanas que o scout do time humano observou cada jogador (seção 5.5).</summary>
@@ -47,11 +55,13 @@ public sealed class Career
     public int NextTeamId { get; set; } = 1;
     public int NextFixtureId { get; set; } = 1;
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public Team HumanTeam => Teams[HumanTeamId];
 
     public Team? TeamOf(int playerId) =>
         Contracts.TryGetValue(playerId, out var c) && Teams.TryGetValue(c.TeamId, out var t) ? t : null;
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public IEnumerable<Player> FreeAgents => Players.Values.Where(p => !Contracts.ContainsKey(p.Id));
 
     public IEnumerable<Team> TeamsIn(string region) => Teams.Values.Where(t => t.Region == region);

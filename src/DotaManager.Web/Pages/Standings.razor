@@ -1,0 +1,62 @@
+@page "/c/{Id:int}/tabela"
+@inject Api Api
+
+<PageTitle>Tabela · Dota Manager</PageTitle>
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>Liga regional</h1>
+    <select @bind="region" @bind:after="Load">
+        @foreach (var r in regions) { <option value="@r.Code">@r.Name</option> }
+    </select>
+</div>
+
+<div class="grid g2">
+    <section class="panel flush">
+        <h2>Classificação</h2>
+        <table>
+            <thead><tr><th>#</th><th>Time</th><th class="num">V</th><th class="num">D</th><th class="num">Jogos</th><th class="num">Pontos de circuito</th></tr></thead>
+            <tbody>
+                @foreach (var s in standings)
+                {
+                    <tr class="@(s.Team.Id == humanId ? "me" : "")">
+                        <td>@s.Rank</td><td><b>@s.Team.Name</b> <span class="muted small">@s.Team.Tag</span></td>
+                        <td class="num">@s.SeriesWins</td><td class="num">@s.SeriesLosses</td>
+                        <td class="num muted">@s.GameWins–@s.GameLosses</td><td class="num">@Fmt.Num(s.CircuitPoints, "0")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted small" style="padding:0 1.1rem 1rem">Top 4 vão aos playoffs (semifinal BO3, final BO5). O último é rebaixado na off-season.</p>
+    </section>
+
+    <section class="panel flush">
+        <h2>Calendário @(region == humanRegion ? "do seu time" : "da região")</h2>
+        <table><tbody>
+            @foreach (var f in fixtures) { <FixtureLine F="f" CareerId="Id" HumanTeamId="humanId" /> }
+        </tbody></table>
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private List<RegionDto> regions = [];
+    private List<StandingDto> standings = [];
+    private List<FixtureDto> fixtures = [];
+    private string region = "", humanRegion = "";
+    private int humanId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        regions = await Api.Regions() ?? [];
+        var dash = await Api.Dashboard(Id);
+        humanId = dash!.Team.Id;
+        humanRegion = region = dash.Team.Region;
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        standings = await Api.Standings(Id, region) ?? [];
+        fixtures = region == humanRegion ? await Api.Fixtures(Id, mine: true) ?? [] : await Api.Fixtures(Id, mine: false, region) ?? [];
+    }
+}

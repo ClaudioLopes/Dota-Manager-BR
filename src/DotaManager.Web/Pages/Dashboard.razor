@@ -1,0 +1,125 @@
+@page "/c/{Id:int}"
+@inject Api Api
+@inject NavigationManager Nav
+
+<PageTitle>Painel · Dota Manager</PageTitle>
+
+@if (d is null) { <p class="muted">Carregando…</p> return; }
+
+<div class="hero-head">
+    <div>
+        <div class="team">@d.Team.Name <span class="muted small">[@d.Team.Tag]</span></div>
+        <div class="when">Temporada @d.Season · semana @d.Week de 28 · <b>@d.Phase</b> · patch @d.MetaPatch</div>
+    </div>
+    <div class="spacer"></div>
+    @if (d.Fired)
+    {
+        <div class="msg err">Você foi demitido: a confiança da diretoria chegou a zero.</div>
+    }
+    else if (d.LiveDraftPending)
+    {
+        <button class="primary big" @onclick="@(() => Nav.NavigateTo($"c/{Id}/draft"))">Ir para o draft ao vivo</button>
+    }
+    else
+    {
+        <button class="primary big" disabled="@busy" @onclick="Advance">@(busy ? "Resolvendo a semana…" : "Avançar semana ▸")</button>
+    }
+</div>
+
+@if (error is not null) { <div class="msg err">@error</div> }
+
+<div class="tiles">
+    <div class="tile"><div class="k">Caixa</div><div class="v @(d.Cash < 0 ? "bad" : "")">@Fmt.Money(d.Cash)</div></div>
+    <div class="tile"><div class="k">Patrocínio / folha</div><div class="v small">@Fmt.Money(d.WeeklySponsor) / @Fmt.Money(d.WeeklyPayroll)</div><div class="muted small">por semana</div></div>
+    <div class="tile"><div class="k">Confiança da diretoria</div><div class="v @(d.BoardConfidence < 25 ? "bad" : "")">@d.BoardConfidence</div><div class="bar"><i style="width:@(d.BoardConfidence)%"></i></div></div>
+    <div class="tile"><div class="k">Meta da temporada</div><div class="v small">@d.Goal</div></div>
+    <div class="tile"><div class="k">Prestígio</div><div class="v">@Fmt.Num(d.Prestige, "0")</div><div class="bar"><i style="width:@(d.Prestige)%"></i></div></div>
+    <div class="tile"><div class="k">Teamplay</div><div class="v">@d.Teamplay</div><div class="bar"><i style="width:@(d.Teamplay)%"></i></div></div>
+    <div class="tile"><div class="k">Familiaridade com o meta</div><div class="v">@d.MetaFamiliarity</div><div class="bar"><i style="width:@(d.MetaFamiliarity)%"></i></div></div>
+    <div class="tile"><div class="k">Liga regional</div><div class="v">@(d.LeaguePosition)º</div><div class="muted small">@(d.TransferWindowOpen ? "janela de transferências aberta" : "janela fechada")</div></div>
+</div>
+
+<div class="grid g-side">
+    <div class="grid">
+        @if (last is not null)
+        {
+            <section class="panel">
+                <h2>Semana resolvida</h2>
+                @if (last.Fixtures.Count == 0) { <p class="muted">Sem partidas do seu time nesta semana. Treino e mercado seguiram normalmente.</p> }
+                else
+                {
+                    <table><tbody>
+                        @foreach (var f in last.Fixtures) { <FixtureLine F="f" CareerId="Id" HumanTeamId="d.Team.Id" /> }
+                    </tbody></table>
+                }
+                @if (last.HumanReportIds.Count > 0)
+                {
+                    <p class="small">Relatórios:
+                        @foreach (var rid in last.HumanReportIds) { <a href="@($"c/{Id}/partida/{rid}")">jogo @(rid % 10)</a><text> · </text> }
+                    </p>
+                }
+            </section>
+        }
+
+        <section class="panel">
+            <h2>Próxima série</h2>
+            @if (d.NextFixture is { } n)
+            {
+                <p style="font-size:1.1rem">
+                    <b>@n.TeamA.Name</b> x <b>@n.TeamB.Name</b>
+                    <span class="muted"> · @Fmt.Stage(n.Stage) · BO@(n.BestOf) · semana @n.Week</span>
+                </p>
+                <div class="row">
+                    <a href="@($"c/{Id}/treino")">Plano de treino e instruções de draft →</a>
+                    <a href="@($"c/{Id}/elenco")">Escalação →</a>
+                </div>
+            }
+            else { <p class="muted">Nenhuma série marcada por enquanto (as fases seguintes saem quando as anteriores terminam).</p> }
+        </section>
+
+        <section class="panel">
+            <h2>Últimos resultados</h2>
+            @if (d.RecentFixtures.Count == 0) { <p class="muted">Nenhuma série jogada ainda.</p> }
+            else
+            {
+                <table><tbody>
+                    @foreach (var f in d.RecentFixtures) { <FixtureLine F="f" CareerId="Id" HumanTeamId="d.Team.Id" /> }
+                </tbody></table>
+            }
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="row"><h2>Inbox</h2><div class="spacer"></div><a href="@($"c/{Id}/inbox")">@d.UnreadMessages não lidas →</a></div>
+        @foreach (var m in d.LatestMessages)
+        {
+            <div class="inbox-item @(m.Read ? "" : "unread")">
+                <div class="muted small">T@(m.Season) S@(m.Week) · @m.Kind</div>
+                <div class="title">@m.Title</div>
+                @if (!string.IsNullOrWhiteSpace(m.Body)) { <div class="small muted">@m.Body</div> }
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private DashboardDto? d;
+    private AdvanceResultDto? last;
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync() => d = await Api.Dashboard(Id);
+
+    private async Task Advance()
+    {
+        busy = true;
+        error = null;
+        var (r, err) = await Api.Advance(Id);
+        busy = false;
+        if (r is null) { error = err; return; }
+        if (r.AwaitingDraft) { Nav.NavigateTo($"c/{Id}/draft"); return; }
+        last = r with { Fixtures = r.Fixtures.Where(f => f.TeamA.Id == d!.Team.Id || f.TeamB.Id == d.Team.Id).ToList() };
+        d = await Api.Dashboard(Id);
+    }
+}

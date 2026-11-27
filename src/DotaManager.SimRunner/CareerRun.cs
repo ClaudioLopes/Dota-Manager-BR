@@ -70,7 +70,7 @@ public static class CareerRun
             var human = c.HumanTeam;
 
             Console.WriteLine($"\n=== Temporada {seasonNumber} ===");
-            Console.WriteLine($"  Campeão do TI: {(ti.TeamId > 0 && c.Teams.TryGetValue(ti.TeamId, out var tiTeam) ? $"{tiTeam.Name} ({tiTeam.Region})" : "—")}");
+            Console.WriteLine($"  Campeão do TI: {(ti is not null && c.Teams.TryGetValue(ti.TeamId, out var tiTeam) ? $"{tiTeam.Name} ({tiTeam.Region})" : "—")}");
             Console.WriteLine("  Campeões regionais: " + string.Join(", ", champions.Where(x => x.Tournament.StartsWith("Liga"))
                 .Select(x => $"{x.Tournament[5..]} {(c.Teams.TryGetValue(x.TeamId, out var t) ? t.Name : "(rebaixado)")}")));
             Console.WriteLine($"  Humano ({human.Name}): confiança {c.BoardConfidence:0}, caixa US$ {human.Cash:N0}, prestígio {human.Prestige:0}");

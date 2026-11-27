@@ -1,5 +1,7 @@
 using DotaManager.Domain.Career;
-using DotaManager.Simulation.Match;
+using DotaManager.Domain.Draft;
+using DotaManager.Domain.Players;
+using DotaManager.Simulation.Draft;
 using DotaManager.Simulation.Random;
 using CareerState = DotaManager.Domain.Career.Career;
 
@@ -13,29 +15,54 @@ public sealed record AdvanceOptions
     public bool RehireWhenFired { get; init; } = true;
     /// <summary>Narra as partidas do time humano (relatório pós-jogo).</summary>
     public bool NarrateHuman { get; init; } = true;
+    /// <summary>Com interferência "ao vivo", a semana para no draft do time humano.</summary>
+    public bool AllowLiveDraft { get; init; }
 }
 
+/// <summary>Resultado de um avanço: semana concluída, ou pausada esperando o draft ao vivo.</summary>
 public sealed record WeekReport(
-    int Season, int Week, string Phase, IReadOnlyList<Fixture> Fixtures, IReadOnlyList<MatchResult> HumanMatches, int NewMessages);
+    int Season, int Week, string Phase, bool Completed, IReadOnlyList<int> FixtureIds, IReadOnlyList<int> HumanReportIds, int NewMessages)
+{
+    public bool AwaitingDraft => !Completed;
+}
 
 /// <summary>
 /// Resolve uma semana na ordem da seção 2: decisões (IA), treino, partidas, depois finanças e moral.
-/// Tudo que o jogador decide acontece antes; durante a resolução não há input.
+/// Tudo que o jogador decide acontece antes; durante a resolução o único input é o draft ao vivo, se ele escolheu
+/// conduzir: a semana pausa no jogo dele (<see cref="CareerState.LiveGame"/>) e continua no próximo avanço.
 /// </summary>
 public static class CareerEngine
 {
     public static WeekReport AdvanceWeek(CareerContext ctx, CareerState c, AdvanceOptions? options = null)
     {
         options ??= new AdvanceOptions();
-        var cfg = ctx.Config;
-        var cal = cfg.Calendar;
-        // HashCode.Combine muda a cada processo: o seed da semana tem de ser fixo para a carreira ser reproduzível.
-        var rng = new SeededRandom(unchecked(c.Seed * 1_000_003 + c.Season * 1_009 + c.Week * 31));
-        var week = new WeekState();
-        var inboxBefore = c.Inbox.Count;
         var season = c.Season;
         var weekNumber = c.Week;
         var phase = Competition.WeekPhase(ctx, c.Week);
+        if (c.LiveGame is not null) throw new InvalidOperationException("Há um draft ao vivo em andamento: termine o draft primeiro.");
+
+        var week = c.PendingWeek ?? BeginWeek(ctx, c, options);
+        c.PendingWeek = week;
+
+        if (!PlayFixtures(ctx, c, week, options))
+            return new WeekReport(season, weekNumber, phase, false, week.PlayedFixtures.ToList(), week.HumanReports.ToList(), c.Inbox.Count - week.InboxBefore);
+
+        FinishWeek(ctx, c, week, options);
+        c.PendingWeek = null;
+        return new WeekReport(season, weekNumber, phase, true, week.PlayedFixtures, week.HumanReports, c.Inbox.Count - week.InboxBefore);
+    }
+
+    private static SeededRandom WeekRng(CareerState c, int salt) =>
+        // HashCode.Combine muda a cada processo: o seed tem de ser fixo para a carreira ser reproduzível.
+        new(unchecked(c.Seed * 1_000_003 + c.Season * 1_009 + c.Week * 31 + salt * 7_919));
+
+    // ---------- 1. Abrir a semana: decisões, fases novas, treino ----------
+
+    private static WeekState BeginWeek(CareerContext ctx, CareerState c, AdvanceOptions options)
+    {
+        var cfg = ctx.Config;
+        var rng = WeekRng(c, 1);
+        var week = new WeekState { InboxBefore = c.Inbox.Count };
 
         if (c.Fired && options.Autopilot && options.RehireWhenFired)
         {
@@ -44,9 +71,8 @@ public static class CareerEngine
             c.Message(InboxKind.Diretoria, "Novo manager contratado", "A simulação segue com um novo manager.");
         }
 
-        // 1. Decisões dos times da IA (e do humano no piloto automático)
-        var window = cal.TransferWindows.Contains(c.Week);
-        var offSeason = c.Week >= cal.OffSeasonStart;
+        var window = cfg.Calendar.TransferWindows.Contains(c.Week);
+        var offSeason = c.Week >= cfg.Calendar.OffSeasonStart;
         foreach (var team in c.Teams.Values.OrderBy(t => t.Id).ToList())
         {
             if (!c.Teams.ContainsKey(team.Id)) continue;
@@ -64,53 +90,123 @@ public static class CareerEngine
             if (ai) AiManager.SelectLineup(ctx, c, team);
         }
 
-        // 2. Fases que começam nesta semana
         Competition.PrepareWeek(ctx, c, rng);
         Competition.Progress(ctx, c, rng);
-
-        // 3. Treino
         foreach (var team in c.Teams.Values.OrderBy(t => t.Id)) WeeklyCare.Train(ctx, c, team, rng, week);
+        return week;
+    }
 
-        // 4. Partidas (fases seguintes podem ser criadas na mesma semana)
+    // ---------- 2. Partidas ----------
+
+    /// <summary>Joga o que falta. Retorna false se parou no draft ao vivo do time humano.</summary>
+    private static bool PlayFixtures(CareerContext ctx, CareerState c, WeekState week, AdvanceOptions options)
+    {
+        var rng = WeekRng(c, 2 + c.Fixtures.Count);
         while (true)
         {
             var pending = c.Fixtures.Where(f => f.Season == c.Season && f.Week == c.Week && !f.Played).OrderBy(f => f.Id).ToList();
             if (pending.Count == 0)
             {
-                if (!Competition.Progress(ctx, c, rng)) break;
+                if (!Competition.Progress(ctx, c, rng)) return true;
                 continue;
             }
             foreach (var f in pending)
             {
                 var human = f.TeamA == c.HumanTeamId || f.TeamB == c.HumanTeamId;
-                var results = SeriesPlayer.Play(ctx, c, f, rng, options.NarrateHuman && human, week);
-                if (human) week.HumanMatches.AddRange(results);
-                week.PlayedFixtures.Add(f);
+                if (human && options.AllowLiveDraft && !options.Autopilot && c.HumanTeam.Guidelines.Level == DraftInterference.AoVivo)
+                {
+                    StartLiveGame(ctx, c, f, week);
+                    return false;
+                }
+                SeriesPlayer.Play(ctx, c, f, week, options.NarrateHuman && human);
                 AfterSeries(ctx, c, f, week);
             }
         }
-
-        // 5. Finanças e bem-estar
-        WeeklyFinances(ctx, c, options);
-        WeeklyCare.EndOfWeek(ctx, c, rng, week);
-
-        // 6. Marcos do calendário
-        if (c.Week == cal.PlayoffFinalWeek) CloseRegionalSeason(ctx, c);
-        if (c.Week == cal.QualifierWeeks[^1]) CloseQualifier(ctx, c);
-        if (c.Week == cal.TiPlayoffWeeks[^1]) CloseInternational(ctx, c);
-        if (c.Week == cal.OffSeasonStart)
-            foreach (var team in c.Teams.Values.Where(t => !t.IsHuman || options.Autopilot)) AiManager.Renewals(ctx, c, team, rng);
-
-        if (c.Week >= cal.SeasonWeeks) OffSeason.Rollover(ctx, c, rng);
-        else c.Week++;
-
-        return new WeekReport(season, weekNumber, phase, week.PlayedFixtures, week.HumanMatches, c.Inbox.Count - inboxBefore);
     }
+
+    // ---------- Draft ao vivo (seção 6.5) ----------
+
+    private static void StartLiveGame(CareerContext ctx, CareerState c, Fixture f, WeekState week)
+    {
+        var s = SeriesPlayer.Prepare(c, f);
+        c.LiveGame = new LiveGame
+        {
+            FixtureId = f.Id, GameNumber = s.GameNumber, RadiantTeamId = s.Radiant.Id, DireTeamId = s.Dire.Id,
+            FirstPickSide = s.FirstPickSide, HumanSide = s.Radiant.Id == c.HumanTeamId ? 0 : 1, Seed = s.Seed,
+            RadiantLineup = s.RadiantLineup.Select(p => p.Id).ToArray(), DireLineup = s.DireLineup.Select(p => p.Id).ToArray(),
+        };
+        var engine = LiveDraft(ctx, c);
+        AutoStepOpponent(c, engine);
+    }
+
+    /// <summary>Reconstrói o draft ao vivo repetindo as ações já feitas.</summary>
+    public static DraftEngine LiveDraft(CareerContext ctx, CareerState c)
+    {
+        var live = c.LiveGame ?? throw new InvalidOperationException("Nenhum draft ao vivo em andamento.");
+        var s = SeriesPlayer.FromLive(c, live);
+        var engine = SeriesPlayer.CreateDraft(ctx, c, s, c.PendingWeek ?? new WeekState());
+        foreach (var a in live.Actions) engine.Apply(a.HeroIndex, a.Slot, a.ByHuman);
+        return engine;
+    }
+
+    private static void AutoStepOpponent(CareerState c, DraftEngine engine)
+    {
+        var live = c.LiveGame!;
+        while (!engine.IsComplete && engine.CurrentSide != live.HumanSide)
+        {
+            var action = engine.AiAct(new SeededRandom(live.Seed + engine.StepIndex * 7_919));
+            live.Actions.Add(new LiveDraftAction(action.HeroIndex, action.Slot, false));
+        }
+    }
+
+    /// <summary>
+    /// O manager escolhe um ban ou pick (heroId; slot = posição 0–4 para pick). O capitão adversário responde até
+    /// ser a vez do manager de novo. Quando o draft acaba, o jogo é simulado na hora.
+    /// </summary>
+    public static (bool GameFinished, string Message) ApplyLiveAction(CareerContext ctx, CareerState c, int heroId, int slot)
+    {
+        var live = c.LiveGame ?? throw new InvalidOperationException("Nenhum draft ao vivo em andamento.");
+        var engine = LiveDraft(ctx, c);
+        if (engine.IsComplete) throw new InvalidOperationException("O draft já terminou.");
+        if (engine.CurrentSide != live.HumanSide) throw new InvalidOperationException("Não é a sua vez.");
+        var hero = ctx.Meta.IndexOf(heroId);
+        if (hero < 0) throw new InvalidOperationException("Herói desconhecido.");
+
+        var action = engine.Apply(hero, engine.CurrentStep.IsPick ? slot : -1, byHuman: true);
+        live.Actions.Add(new LiveDraftAction(action.HeroIndex, action.Slot, true));
+        AutoStepOpponent(c, engine);
+        if (!engine.IsComplete) return (false, "OK");
+
+        var week = c.PendingWeek!;
+        var s = SeriesPlayer.FromLive(c, live);
+        var result = SeriesPlayer.Finish(ctx, c, s, engine.Result(), week, narrate: true);
+        LiveDraftMorale(ctx, c, result.Winner == live.HumanSide);
+        c.LiveGame = null;
+        if (s.Fixture.Played) AfterSeries(ctx, c, s.Fixture, week);
+        return (true, result.Winner == live.HumanSide ? "Vitória!" : "Derrota.");
+    }
+
+    /// <summary>Interferir ao vivo custa moral do capitão (seção 6.2); 3 derrotas seguidas e ele pede autonomia.</summary>
+    private static void LiveDraftMorale(CareerContext ctx, CareerState c, bool won)
+    {
+        var team = c.HumanTeam;
+        if (!c.Players.TryGetValue(team.CaptainId, out var captain)) return;
+        var loss = captain.Has(Trait.Teimoso) || captain.Has(Trait.LiderNato) ? 4.0 : 2.0;
+        if ((team.Coach?.PeopleManagement ?? 10) >= 14) loss *= 0.7;
+        captain.Morale = Math.Clamp(captain.Morale - loss, 0, 100);
+        c.LiveDraftLossStreak = won ? 0 : c.LiveDraftLossStreak + 1;
+        if (c.LiveDraftLossStreak == 3)
+            c.Message(InboxKind.Moral, $"{captain.Nick} pede autonomia no draft",
+                "Três derrotas seguidas com você conduzindo o draft. O capitão quer voltar a decidir (recusar custa moral).");
+    }
+
+    // ---------- Pós-série ----------
 
     private static void AfterSeries(CareerContext ctx, CareerState c, Fixture f, WeekState week)
     {
         var b = ctx.Config.Board;
         var e = ctx.Config.Economy;
+        week.PlayedFixtures.Add(f.Id);
         foreach (var (team, won) in new[] { (f.Winner, true), (f.Loser, false) })
         {
             if (!week.SeriesResults.TryGetValue(team, out var list)) week.SeriesResults[team] = list = [];
@@ -129,15 +225,37 @@ public static class CareerEngine
         if (f.TeamA == c.HumanTeamId || f.TeamB == c.HumanTeamId)
         {
             var human = c.HumanTeam;
+            // Diretriz "livre": o capitão gosta da autonomia (+1 por série, seção 6.2).
+            if (human.Guidelines.Level == DraftInterference.Livre && c.Players.TryGetValue(human.CaptainId, out var cap))
+                cap.Morale = Math.Min(100, cap.Morale + 1);
             var opponent = c.Teams[f.TeamA == human.Id ? f.TeamB : f.TeamA];
             var (mine, theirs) = f.TeamA == human.Id ? (f.WinsA, f.WinsB) : (f.WinsB, f.WinsA);
             var won = f.Winner == human.Id;
-            var factor = won ? "" : " " + f.Games.Last(g => g.Winner != human.Id).KeyFactor;
-            c.Message(InboxKind.Resultado, $"{(won ? "Vitória" : "Derrota")} {mine}x{theirs} contra {opponent.Name} ({f.Stage})", factor.Trim());
+            var factor = won ? "" : f.Games.Last(g => g.Winner != human.Id).KeyFactor;
+            c.Message(InboxKind.Resultado, $"{(won ? "Vitória" : "Derrota")} {mine}x{theirs} contra {opponent.Name} ({f.Stage})", factor);
         }
     }
 
-    private static void WeeklyFinances(CareerContext ctx, CareerState c, AdvanceOptions options)
+    // ---------- 3. Fechar a semana ----------
+
+    private static void FinishWeek(CareerContext ctx, CareerState c, WeekState week, AdvanceOptions options)
+    {
+        var cal = ctx.Config.Calendar;
+        var rng = WeekRng(c, 3);
+        WeeklyFinances(ctx, c);
+        WeeklyCare.EndOfWeek(ctx, c, rng, week);
+
+        if (c.Week == cal.PlayoffFinalWeek) CloseRegionalSeason(ctx, c);
+        if (c.Week == cal.QualifierWeeks[^1]) CloseQualifier(ctx, c);
+        if (c.Week == cal.TiPlayoffWeeks[^1]) CloseInternational(ctx, c);
+        if (c.Week == cal.OffSeasonStart)
+            foreach (var team in c.Teams.Values.Where(t => !t.IsHuman || options.Autopilot)) AiManager.Renewals(ctx, c, team, rng);
+
+        if (c.Week >= cal.SeasonWeeks) OffSeason.Rollover(ctx, c, rng);
+        else c.Week++;
+    }
+
+    private static void WeeklyFinances(CareerContext ctx, CareerState c)
     {
         var b = ctx.Config.Board;
         foreach (var t in c.Teams.Values)
@@ -174,8 +292,8 @@ public static class CareerEngine
             var champion = c.Teams[final.Winner];
             Board.AddPrestige(champion, ctx.Config.Board.PrestigeRegionalChampion);
             champion.Titles++;
-            c.Champions.Add((c.Season, $"Liga {region.Code}", champion.Id));
-            if (champion.IsHuman) c.Message(InboxKind.Resultado, "Campeões regionais!", $"Vaga direta no The International.");
+            c.Champions.Add(new ChampionEntry(c.Season, $"Liga {region.Code}", champion.Id));
+            if (champion.IsHuman) c.Message(InboxKind.Resultado, "Campeões regionais!", "Vaga direta no The International.");
         }
     }
 
@@ -215,7 +333,7 @@ public static class CareerEngine
                 Board.AddPrestige(t, b.PrestigeTiChampion);
                 t.Aegis++;
                 t.Titles++;
-                c.Champions.Add((c.Season, "The International", id));
+                c.Champions.Add(new ChampionEntry(c.Season, "The International", id));
             }
         }
         var winner = placements.FirstOrDefault(kv => kv.Value == 1).Key;

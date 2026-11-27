@@ -1,7 +1,74 @@
 ﻿@page "/"
+@inject Api Api
+@inject NavigationManager Nav
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dota Manager</PageTitle>
 
-<h1>Hello, world!</h1>
+<div class="grid g2">
+    <section class="panel">
+        <h2>Nova carreira</h2>
+        <p class="muted">Você é o manager de uma organização de Dota 2. Heróis e meta reais do patch atual; jogadores e times fictícios.</p>
+        <div class="grid" style="gap:.7rem">
+            <label>Nome do time (opcional)<input @bind="teamName" placeholder="ex.: Vortex Gaming" maxlength="40" /></label>
+            <label>Tag (opcional)<input @bind="teamTag" placeholder="VTX" maxlength="5" /></label>
+            <label>Região
+                <select @bind="region">
+                    @foreach (var r in regions) { <option value="@r.Code">@r.Name</option> }
+                </select>
+            </label>
+            <label>Dificuldade
+                <select @bind="difficulty">
+                    <option value="Facil">Fácil (US$ 600 mil)</option>
+                    <option value="Normal">Normal (US$ 300 mil)</option>
+                    <option value="Dificil">Difícil (US$ 150 mil)</option>
+                </select>
+            </label>
+            <div><button class="primary big" disabled="@busy" @onclick="Create">@(busy ? "Gerando o mundo…" : "Começar carreira")</button></div>
+            @if (error is not null) { <div class="msg err">@error</div> }
+        </div>
+    </section>
 
-Welcome to your new app.
+    <section class="panel">
+        <h2>Continuar</h2>
+        @if (careers is null) { <p class="muted">Carregando…</p> }
+        else if (careers.Count == 0) { <p class="muted">Nenhuma carreira salva ainda.</p> }
+        else
+        {
+            <table>
+                <thead><tr><th>Time</th><th>Região</th><th>Temporada</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var c in careers)
+                    {
+                        <tr class="clickable" @onclick="@(() => Nav.NavigateTo($"c/{c.Id}"))">
+                            <td><b>@c.TeamName</b></td><td>@c.Region</td><td>T@(c.Season), semana @c.Week</td><td><a href="@($"c/{c.Id}")">Abrir</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+</div>
+
+@code {
+    private List<RegionDto> regions = [];
+    private List<CareerSummaryDto>? careers;
+    private string teamName = "", teamTag = "", region = "SA", difficulty = "Normal";
+    private bool busy;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        regions = await Api.Regions() ?? [];
+        careers = await Api.Careers() ?? [];
+    }
+
+    private async Task Create()
+    {
+        busy = true;
+        error = null;
+        var c = await Api.Create(new NewCareerRequest(region, teamName, teamTag, difficulty));
+        busy = false;
+        if (c is null) { error = "Não foi possível criar a carreira."; return; }
+        Nav.NavigateTo($"c/{c.Id}");
+    }
+}

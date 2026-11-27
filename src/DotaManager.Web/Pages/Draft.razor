@@ -1,0 +1,210 @@
+@page "/c/{Id:int}/draft"
+@inject Api Api
+@inject NavigationManager Nav
+
+<PageTitle>Draft ao vivo · Dota Manager</PageTitle>
+
+@if (loading) { <p class="muted">Carregando…</p> return; }
+
+@if (d is null)
+{
+    <section class="panel">
+        <h2>Draft ao vivo</h2>
+        @if (finished is not null)
+        {
+            <p style="font-size:1.1rem">@finished.Message</p>
+            <div class="row">
+                @if (lastReport is { } rid) { <a class="btn" href="@($"c/{Id}/partida/{rid}")">Ver o relatório da partida</a> }
+                <button class="primary big" disabled="@busy" @onclick="Continue">@(busy ? "Continuando…" : "Continuar a semana ▸")</button>
+            </div>
+        }
+        else
+        {
+            <p class="muted">Nenhum draft em andamento. Com interferência "Ao vivo", a semana para aqui antes de cada jogo do seu time.</p>
+            <a href="@($"c/{Id}")">Voltar ao painel</a>
+        }
+        @if (error is not null) { <div class="msg err">@error</div> }
+    </section>
+    return;
+}
+
+<div class="draft-top">
+    <div>
+        <div style="font-size:1.2rem;font-weight:700"><span class="side-r">@d.Radiant.Name</span> x <span class="side-d">@d.Dire.Name</span></div>
+        <div class="muted small">@Fmt.Stage(d.Stage) · jogo @d.GameNumber · série @d.SeriesScore · first pick: @(d.FirstPickSide == 0 ? d.Radiant.Name : d.Dire.Name)</div>
+    </div>
+    <div class="spacer"></div>
+    <div style="min-width:280px">
+        <div class="row small"><span class="side-r">DraftScore @Fmt.Num(d.Score[0], "0")</span><div class="spacer"></div><span class="side-d">@Fmt.Num(d.Score[1], "0")</span></div>
+        <div class="scorebar"><div class="r" style="width:@(ScoreShare)%"></div><div class="d" style="width:@(100 - ScoreShare)%"></div></div>
+    </div>
+</div>
+
+<div class="panel" style="margin-bottom:1rem">
+    <div class="row">
+        <span class="turn">Passo @(d.StepIndex + 1) de @d.TotalSteps · fase @d.Phase ·
+            @if (MyTurn) { <span class="gold">sua vez: @(d.CurrentAction == "pick" ? "PICK" : "BAN")</span> }
+            else { <span class="muted">vez do adversário</span> }
+        </span>
+        <div class="spacer"></div>
+        <label>Posição<select @bind="filterPos"><option value="0">Todas</option>@for (var p = 1; p <= 5; p++) { <option value="@p">@p</option> }</select></label>
+        <label>Herói<input @bind="filter" @bind:event="oninput" placeholder="buscar" /></label>
+    </div>
+    @if (error is not null) { <div class="msg err">@error</div> }
+</div>
+
+<div class="draft-cols">
+    @SideColumn(0)
+
+    <section>
+        @if (MyTurn && d.Suggestions.Count > 0)
+        {
+            <div class="panel" style="margin-bottom:1rem">
+                <h3>Sugestões da IA</h3>
+                @foreach (var s in d.Suggestions)
+                {
+                    var hero = d.Heroes.First(h => h.HeroId == s.HeroId);
+                    <div class="sugg" @onclick="@(() => Choose(hero, s.Slot))">
+                        <img class="hero-ico lg" src="@hero.ImgUrl" alt="" />
+                        <div><b>@s.HeroName</b> <span class="tier tier-@hero.Tier">@hero.Tier</span> @(s.Slot >= 0 ? $"→ pos {s.Slot + 1}" : "· ban")<br /><span class="muted small">@s.Reason</span></div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (selectedHero is { } sel && MyTurn)
+        {
+            <div class="panel" style="margin-bottom:1rem">
+                <div class="row">
+                    <img class="hero-ico lg" src="@sel.ImgUrl" alt="" />
+                    <div><b>@sel.Name</b> <span class="tier tier-@sel.Tier">@sel.Tier</span> · força @Fmt.Num(sel.Power) · viável: @string.Join(", ", sel.ViablePositions)</div>
+                    <div class="spacer"></div>
+                    @if (d.CurrentAction == "pick")
+                    {
+                        <label>Jogador
+                            <select @bind="slot">
+                                @foreach (var p in d.Picks[d.HumanSide].Where(x => x.HeroId == 0))
+                                {
+                                    <option value="@p.Slot">pos @(p.Slot + 1) · @p.Nick (domínio @sel.MasteryBySlot[p.Slot])@(sel.ViablePositions.Contains(p.Slot + 1) ? "" : " · fora de posição")</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    <button class="primary" disabled="@busy" @onclick="Confirm">@(d.CurrentAction == "pick" ? "Confirmar pick" : "Confirmar ban")</button>
+                </div>
+            </div>
+        }
+
+        <div class="hero-grid">
+            @foreach (var h in Visible)
+            {
+                var hero = h;
+                <div class="hero-card @(h.Available ? "" : "off") @(selectedHero?.HeroId == h.HeroId ? "pick-me" : "")"
+                     title="@h.Name · força @h.Power · posições @string.Join(",", h.ViablePositions)"
+                     @onclick="@(() => { if (hero.Available && MyTurn) Choose(hero, null); })">
+                    <span class="tier tier-@h.Tier">@h.Tier</span>
+                    <img src="@h.ImgUrl" alt="" loading="lazy" />
+                    <div>@h.Name</div>
+                </div>
+            }
+        </div>
+    </section>
+
+    @SideColumn(1)
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private LiveDraftDto? d;
+    private DraftHeroDto? selectedHero;
+    private int slot;
+    private int filterPos;
+    private string filter = "";
+    private bool loading = true, busy;
+    private string? error;
+    private CommandResultDto? finished;
+    private int? lastReport;
+
+    private bool MyTurn => d is not null && !d.IsComplete && d.CurrentSide == d.HumanSide;
+    private double ScoreShare => d is null ? 50 : Math.Clamp(50 + (d.Score[0] - d.Score[1]) / 4, 5, 95);
+
+    private IEnumerable<DraftHeroDto> Visible => d!.Heroes
+        .Where(h => filterPos == 0 || h.ViablePositions.Contains(filterPos))
+        .Where(h => string.IsNullOrWhiteSpace(filter) || h.Name.Contains(filter, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnParametersSetAsync()
+    {
+        d = await Api.Draft(Id);
+        loading = false;
+    }
+
+    private void Choose(DraftHeroDto hero, int? suggestedSlot)
+    {
+        selectedHero = hero;
+        error = null;
+        if (d is null) return;
+        var open = d.Picks[d.HumanSide].Where(p => p.HeroId == 0).Select(p => p.Slot).ToList();
+        // Slot sugerido; senão, a posição livre onde o herói é viável e o jogador tem mais domínio.
+        slot = suggestedSlot ?? open.OrderByDescending(s => hero.ViablePositions.Contains(s + 1) ? 1 : 0)
+            .ThenByDescending(s => hero.MasteryBySlot[s]).DefaultIfEmpty(0).First();
+    }
+
+    private async Task Confirm()
+    {
+        if (d is null || selectedHero is null) return;
+        busy = true;
+        var fixtureId = d.FixtureId;
+        var game = d.GameNumber;
+        var r = await Api.DraftAction(Id, fixtureId, new DraftActionRequest(selectedHero.HeroId, d.CurrentAction == "pick" ? slot : -1));
+        busy = false;
+        selectedHero = null;
+        if (!r.Ok) { error = r.Message; return; }
+        if (r.Message.StartsWith("Draft concluído"))
+        {
+            finished = r;
+            lastReport = fixtureId * 10 + game;
+            d = null;
+            return;
+        }
+        d = await Api.Draft(Id);
+    }
+
+    private async Task Continue()
+    {
+        busy = true;
+        var (r, err) = await Api.Advance(Id);
+        busy = false;
+        if (r is null) { error = err; return; }
+        if (r.AwaitingDraft)
+        {
+            finished = null;
+            d = await Api.Draft(Id);
+            return;
+        }
+        Nav.NavigateTo($"c/{Id}");
+    }
+
+    private RenderFragment SideColumn(int side) => __builder =>
+    {
+        var team = side == 0 ? d!.Radiant : d!.Dire;
+        <section class="panel">
+            <h3 class="@(side == 0 ? "side-r" : "side-d")">@(side == 0 ? "Radiant" : "Dire") · @team.Name @(side == d.HumanSide ? "(você)" : "")</h3>
+            @foreach (var p in d.Picks[side])
+            {
+                <div class="pick-slot">
+                    <span class="pos">@(p.Slot + 1)</span>
+                    @if (p.HeroId > 0) { <img class="hero-ico lg" src="@p.IconUrl" alt="" /> }
+                    else { <span class="hero-ico lg" style="display:inline-block"></span> }
+                    <div><div>@p.Nick</div><div class="small muted">@p.HeroName</div></div>
+                </div>
+            }
+            <div class="bans">
+                @foreach (var b in d.Bans[side])
+                {
+                    var h = d.Heroes.First(x => x.HeroId == b);
+                    <img class="hero-ico" src="@h.IconUrl" title="ban: @h.Name" alt="" />
+                }
+            </div>
+        </section>
+    };
+}

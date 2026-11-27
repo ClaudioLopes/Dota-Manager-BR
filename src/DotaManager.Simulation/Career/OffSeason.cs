@@ -41,6 +41,11 @@ public static class OffSeason
             t.LastSeasonTiPlacement = c.TiPlacement.GetValueOrDefault(t.Id, 0);
         }
 
+        // A carreira salva não pode crescer sem fim: guarda 2 temporadas de relatórios e de finanças da IA.
+        c.MatchReports.RemoveAll(r => r.Season < next - 1);
+        c.Finance.RemoveAll(f => f.Season < next - 1 && f.TeamId != c.HumanTeamId);
+        c.Fixtures.RemoveAll(f => f.Season < next - 2);
+
         c.Season = next;
         c.Week = 1;
         c.TiTeams.Clear();

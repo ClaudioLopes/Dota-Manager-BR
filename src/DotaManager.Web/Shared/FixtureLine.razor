@@ -1,0 +1,26 @@
+@* Uma série: estágio, times, placar e link para os relatórios do time humano. *@
+<tr class="@(Mine ? "me" : "")">
+    <td class="muted small">S@(F.Week)</td>
+    <td class="small">@Fmt.Stage(F.Stage)</td>
+    <td class="num @(F.WinnerTeamId == F.TeamA.Id ? "gold" : "")">@F.TeamA.Name</td>
+    <td class="num" style="width:4.5rem;text-align:center">
+        @if (F.Games.Count > 0) { <b>@F.WinsA – @F.WinsB</b> } else { <span class="muted">BO@(F.BestOf)</span> }
+    </td>
+    <td class="@(F.WinnerTeamId == F.TeamB.Id ? "gold" : "")">@F.TeamB.Name</td>
+    <td class="small">
+        @foreach (var (g, i) in F.Games.Select((g, i) => (g, i)))
+        {
+            if (g.ReportId is { } rid)
+            {
+                <a href="@($"c/{CareerId}/partida/{rid}")" title="@g.KeyFactor">J@(i + 1)</a><text> </text>
+            }
+        }
+    </td>
+</tr>
+
+@code {
+    [Parameter, EditorRequired] public FixtureDto F { get; set; } = default!;
+    [Parameter] public int CareerId { get; set; }
+    [Parameter] public int HumanTeamId { get; set; }
+    private bool Mine => F.TeamA.Id == HumanTeamId || F.TeamB.Id == HumanTeamId;
+}

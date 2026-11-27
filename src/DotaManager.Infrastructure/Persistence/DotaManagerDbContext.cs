@@ -10,6 +10,20 @@ public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> 
     public DbSet<MetaSnapshot> MetaSnapshots => Set<MetaSnapshot>();
     public DbSet<HeroMeta> HeroMetas => Set<HeroMeta>();
     public DbSet<HeroPair> HeroPairs => Set<HeroPair>();
+    public DbSet<CareerRecord> Careers => Set<CareerRecord>();
+
+    /// <summary>
+    /// EnsureCreated não adiciona tabela nova a um banco que já existe (o de quem rodou a Fase 1): cria a de carreiras
+    /// se faltar. Com o esquema estável, migrations do EF entram no deploy (Fase 5).
+    /// </summary>
+    public async Task EnsureCareerTableAsync(CancellationToken ct = default) =>
+        await Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "Careers" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_Careers" PRIMARY KEY AUTOINCREMENT,
+                "Name" TEXT NOT NULL, "TeamName" TEXT NOT NULL, "Region" TEXT NOT NULL,
+                "Season" INTEGER NOT NULL, "Week" INTEGER NOT NULL,
+                "CreatedAt" INTEGER NOT NULL, "UpdatedAt" INTEGER NOT NULL, "StateJson" TEXT NOT NULL)
+            """, ct);
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -39,5 +53,13 @@ public sealed class DotaManagerDbContext(DbContextOptions<DotaManagerDbContext> 
         });
 
         b.Entity<HeroPair>(e => e.HasKey(x => new { x.MetaSnapshotId, x.HeroA, x.HeroB }));
+
+        b.Entity<CareerRecord>(e =>
+        {
+            e.ToTable("Careers");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CreatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+            e.Property(x => x.UpdatedAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
+        });
     }
 }

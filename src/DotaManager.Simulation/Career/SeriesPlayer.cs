@@ -1,4 +1,5 @@
 using DotaManager.Domain.Career;
+using DotaManager.Domain.Draft;
 using DotaManager.Domain.Players;
 using DotaManager.Simulation.Draft;
 using DotaManager.Simulation.Match;
@@ -7,59 +8,122 @@ using CareerState = DotaManager.Domain.Career.Career;
 
 namespace DotaManager.Simulation.Career;
 
+/// <summary>Tudo que define um jogo da série antes do draft.</summary>
+public sealed record GameSetup(
+    Fixture Fixture, int GameNumber, Team Radiant, Team Dire, Player[] RadiantLineup, Player[] DireLineup,
+    int FirstPickSide, int Seed)
+{
+    public MatchTeam RadiantTeam => SeriesPlayer.ToMatchTeam(Radiant, RadiantLineup);
+    public MatchTeam DireTeam => SeriesPlayer.ToMatchTeam(Dire, DireLineup);
+}
+
 /// <summary>
-/// Joga uma série (seção 6.1): first pick sorteado no jogo 1 e do perdedor nos seguintes; lados cosméticos.
-/// Depois de cada jogo: fadiga, domínio do herói jogado, forma e familiaridade com o meta.
+/// Joga séries (seção 6.1): first pick sorteado no jogo 1 e do perdedor nos seguintes; lados cosméticos.
+/// Cada jogo tem seed próprio (carreira, série, jogo), então pausar no draft ao vivo e retomar depois dá o mesmo jogo.
 /// </summary>
 public static class SeriesPlayer
 {
-    public static IReadOnlyList<MatchResult> Play(CareerContext ctx, CareerState c, Fixture f, IRandomSource rng,
-        bool narrate, WeekState week)
+    public static void Play(CareerContext ctx, CareerState c, Fixture f, WeekState week, bool narrate)
     {
-        var scoutedBy = week.Scouted;
+        while (!f.Played)
+        {
+            var setup = Prepare(c, f);
+            var draft = CreateDraft(ctx, c, setup, week).RunToEnd(new SeededRandom(setup.Seed ^ 0x2545F491));
+            Finish(ctx, c, setup, draft, week, narrate);
+        }
+    }
+
+    public static int GameSeed(CareerState c, Fixture f, int game) => unchecked(c.Seed * 486_187_739 + f.Id * 7919 + game * 104_729);
+
+    public static GameSetup Prepare(CareerState c, Fixture f)
+    {
+        var game = f.Games.Count + 1;
+        var seed = GameSeed(c, f, game);
+        var rng = new SeededRandom(seed);
         var teamA = c.Teams[f.TeamA];
         var teamB = c.Teams[f.TeamB];
-        var needed = f.BestOf / 2 + 1;
-        var results = new List<MatchResult>();
-        var firstPick = rng.Next(0, 2); // 0 = time A
-        var game = 0;
+        // First pick: sorteio no jogo 1; depois, de quem perdeu o jogo anterior.
+        var fpTeam = game == 1 ? (rng.Next(0, 2) == 0 ? f.TeamA : f.TeamB)
+            : f.Games[^1].Winner == f.TeamA ? f.TeamB : f.TeamA;
+        var aRadiant = rng.NextDouble() < 0.5;
+        var radiant = aRadiant ? teamA : teamB;
+        var dire = aRadiant ? teamB : teamA;
+        return new GameSetup(f, game, radiant, dire, Lineup(c, radiant), Lineup(c, dire), fpTeam == radiant.Id ? 0 : 1, seed);
+    }
 
-        while (f.WinsA < needed && f.WinsB < needed)
+    /// <summary>Recria o jogo pausado no draft ao vivo a partir do que foi salvo.</summary>
+    public static GameSetup FromLive(CareerState c, LiveGame live)
+    {
+        var f = c.Fixtures.First(x => x.Id == live.FixtureId);
+        return new GameSetup(f, live.GameNumber, c.Teams[live.RadiantTeamId], c.Teams[live.DireTeamId],
+            live.RadiantLineup.Select(id => c.Players[id]).ToArray(), live.DireLineup.Select(id => c.Players[id]).ToArray(),
+            live.FirstPickSide, live.Seed);
+    }
+
+    public static DraftEngine CreateDraft(CareerContext ctx, CareerState c, GameSetup s, WeekState week) =>
+        new(ctx.Meta, ctx.Balance.Draft, ctx.DraftOrder,
+            ToDraftTeam(s.Radiant, s.RadiantTeam, week.Scouted.Contains(s.Radiant.Id)),
+            ToDraftTeam(s.Dire, s.DireTeam, week.Scouted.Contains(s.Dire.Id)), s.FirstPickSide);
+
+    /// <summary>Simula o jogo com o draft pronto e registra tudo: placar da série, fadiga, domínio, forma, relatório.</summary>
+    public static MatchResult Finish(CareerContext ctx, CareerState c, GameSetup s, DraftResult draft, WeekState week, bool narrate)
+    {
+        var f = s.Fixture;
+        var decisive = (f.BestOf == 3 && s.GameNumber == 3) || (f.BestOf == 5 && s.GameNumber >= 4);
+        var radiant = s.RadiantTeam;
+        var dire = s.DireTeam;
+        var result = MatchEngine.Simulate(new MatchSetup
         {
-            game++;
-            var lineupA = Lineup(c, teamA);
-            var lineupB = Lineup(c, teamB);
-            var aRadiant = rng.NextDouble() < 0.5;
-            var mtA = ToMatchTeam(teamA, lineupA);
-            var mtB = ToMatchTeam(teamB, lineupB);
-            var radiant = aRadiant ? mtA : mtB;
-            var dire = aRadiant ? mtB : mtA;
-            var radiantTeam = aRadiant ? teamA : teamB;
-            var direTeam = aRadiant ? teamB : teamA;
+            Radiant = radiant, Dire = dire, Draft = draft, Seed = s.Seed + 1, Decisive = decisive, Narrate = narrate,
+        }, ctx.Meta, ctx.Balance.Match);
 
-            // first pick em termos de lado do draft (0 = Radiant)
-            var fpSide = (firstPick == 0) == aRadiant ? 0 : 1;
-            var draft = new DraftEngine(ctx.Meta, ctx.Balance.Draft, ctx.DraftOrder,
-                ToDraftTeam(radiantTeam, radiant, scoutedBy.Contains(radiantTeam.Id)),
-                ToDraftTeam(direTeam, dire, scoutedBy.Contains(direTeam.Id)), fpSide).RunToEnd(rng);
+        var winnerTeam = result.Winner == 0 ? s.Radiant.Id : s.Dire.Id;
+        if (winnerTeam == f.TeamA) f.WinsA++; else f.WinsB++;
+        var radiantIsA = s.Radiant.Id == f.TeamA;
+        var killsA = radiantIsA ? result.Kills[0] : result.Kills[1];
+        var killsB = radiantIsA ? result.Kills[1] : result.Kills[0];
+        f.Games.Add(new GameSummary(winnerTeam, result.DurationMin, killsA, killsB, result.KeyFactor.Sentence, s.Seed));
 
-            var decisive = (f.BestOf == 3 && game == 3) || (f.BestOf == 5 && game >= 4);
-            var result = MatchEngine.Simulate(new MatchSetup
-            {
-                Radiant = radiant, Dire = dire, Draft = draft, Seed = rng.Next(0, int.MaxValue), Decisive = decisive, Narrate = narrate,
-            }, ctx.Meta, ctx.Balance.Match);
-            results.Add(result);
-
-            var winnerIsA = (result.Winner == 0) == aRadiant;
-            if (winnerIsA) f.WinsA++; else f.WinsB++;
-            firstPick = winnerIsA ? 1 : 0; // perdedor escolhe primeiro no próximo jogo
-            var killsA = aRadiant ? result.Kills[0] : result.Kills[1];
-            var killsB = aRadiant ? result.Kills[1] : result.Kills[0];
-            f.Games.Add(new GameSummary(winnerIsA ? f.TeamA : f.TeamB, result.DurationMin, killsA, killsB, result.KeyFactor.Sentence, result.Seed));
-
-            AfterGame(ctx, c, result, [radiant, dire], [radiantTeam, direTeam], draft, week);
+        AfterGame(ctx, c, result, [radiant, dire], [s.Radiant, s.Dire], draft, week);
+        if (f.TeamA == c.HumanTeamId || f.TeamB == c.HumanTeamId)
+        {
+            var report = BuildReport(ctx, c, s, result, draft);
+            c.MatchReports.Add(report);
+            week.HumanReports.Add(report.Id);
         }
-        return results;
+        return result;
+    }
+
+    public static int ReportId(Fixture f, int game) => f.Id * 10 + game;
+
+    private static MatchReport BuildReport(CareerContext ctx, CareerState c, GameSetup s, MatchResult r, DraftResult d)
+    {
+        int[] Line(int side, Func<PlayerLine, int> sel) =>
+            Enumerable.Range(0, 5).Select(slot => sel(r.Players.First(p => p.Side == side && p.Slot == slot))).ToArray();
+        return new MatchReport
+        {
+            Id = ReportId(s.Fixture, s.GameNumber),
+            FixtureId = s.Fixture.Id,
+            GameNumber = s.GameNumber,
+            Season = c.Season,
+            Week = c.Week,
+            Stage = s.Fixture.Stage,
+            RadiantTeamId = s.Radiant.Id,
+            DireTeamId = s.Dire.Id,
+            WinnerTeamId = r.Winner == 0 ? s.Radiant.Id : s.Dire.Id,
+            DurationMin = r.DurationMin,
+            Kills = [.. r.Kills],
+            PicksHeroIds = [d.Picks[0].Select(h => ctx.Meta.HeroIds[h]).ToArray(), d.Picks[1].Select(h => ctx.Meta.HeroIds[h]).ToArray()],
+            BansHeroIds = [d.Bans[0].Select(h => ctx.Meta.HeroIds[h]).ToArray(), d.Bans[1].Select(h => ctx.Meta.HeroIds[h]).ToArray()],
+            PlayerNicks = [s.RadiantLineup.Select(p => p.Nick).ToArray(), s.DireLineup.Select(p => p.Nick).ToArray()],
+            PlayerKills = [Line(0, p => p.Kills), Line(1, p => p.Kills)],
+            PlayerDeaths = [Line(0, p => p.Deaths), Line(1, p => p.Deaths)],
+            DraftScore = [Math.Round(d.Score[0], 1), Math.Round(d.Score[1], 1)],
+            FirstPickSide = d.FirstPickSide,
+            KeyFactor = r.KeyFactor.Sentence,
+            Factors = r.Factors.RadiantImpact.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value),
+            Events = r.Events.Select(e => new ReportEvent(e.Minute, e.Clock, e.Kind.ToString(), e.Side, e.Text)).ToList(),
+        };
     }
 
     /// <summary>Titulares disponíveis; posição vazia é coberta pelo melhor reserva disponível.</summary>
@@ -70,11 +134,8 @@ public static class SeriesPlayer
         for (var pos = 0; pos < 5; pos++)
         {
             var id = t.Starters[pos];
-            if (id >= 0 && c.Players.ContainsKey(id) && !c.Unavailable.ContainsKey(id) && t.Roster.Contains(id))
-            {
+            if (id >= 0 && c.Players.ContainsKey(id) && !c.Unavailable.ContainsKey(id) && t.Roster.Contains(id) && used.Add(id))
                 lineup[pos] = c.Players[id];
-                used.Add(id);
-            }
         }
         for (var pos = 0; pos < 5; pos++)
         {
@@ -90,7 +151,7 @@ public static class SeriesPlayer
         return lineup;
     }
 
-    private static MatchTeam ToMatchTeam(Team t, Player[] lineup)
+    public static MatchTeam ToMatchTeam(Team t, Player[] lineup)
     {
         var captainSlot = Array.FindIndex(lineup, p => p.Id == t.CaptainId);
         return new MatchTeam
@@ -107,9 +168,11 @@ public static class SeriesPlayer
         CaptainSlot = mt.CaptainSlot,
         MetaFamiliarity = t.MetaFamiliarity,
         HasScouting = scouted,
+        // No draft ao vivo o manager decide; as diretrizes só valem para a IA do capitão.
         Guidelines = new Simulation.Draft.DraftGuidelines
         {
-            Level = t.Guidelines.Level, PriorityBans = t.Guidelines.PriorityBans, Style = t.Guidelines.Style,
+            Level = t.Guidelines.Level == DraftInterference.AoVivo ? DraftInterference.Livre : t.Guidelines.Level,
+            PriorityBans = t.Guidelines.PriorityBans, Style = t.Guidelines.Style,
         },
     };
 
@@ -127,7 +190,7 @@ public static class SeriesPlayer
                 var heroId = ctx.Meta.HeroIds[draft.Picks[side][slot]];
                 var hero = p.HeroPool.Find(h => h.HeroId == heroId);
                 if (hero is not null) hero.Mastery = Math.Min(100, hero.Mastery + tr.MasteryPerGamePlayed);
-                week.PlayedHeroes.Add((p.Id, heroId));
+                week.PlayedHeroes.Add(WeekState.Key(p.Id, heroId));
                 week.Played.Add(p.Id);
 
                 // Forma: vitória/derrota mais o saldo de kills, na escala −5 a +5 (seção 4.1).
@@ -142,22 +205,4 @@ public static class SeriesPlayer
         foreach (var team in teams)
             team.MetaFamiliarity = Math.Min(100, team.MetaFamiliarity + tr.FamiliarityPerGame);
     }
-}
-
-/// <summary>Estado de uma semana em resolução: o que foi jogado, treinado e observado.</summary>
-public sealed class WeekState
-{
-    /// <summary>(jogador, herói) jogados na semana: não sofrem a queda semanal de domínio.</summary>
-    public HashSet<(int Player, int Hero)> PlayedHeroes { get; } = [];
-    /// <summary>(jogador, herói) treinados na semana.</summary>
-    public HashSet<(int Player, int Hero)> TrainedHeroes { get; } = [];
-    /// <summary>Jogadores que entraram em pelo menos um jogo.</summary>
-    public HashSet<int> Played { get; } = [];
-    /// <summary>Times que gastaram 1 slot em scouting do adversário (seção 2, item 4).</summary>
-    public HashSet<int> Scouted { get; } = [];
-    /// <summary>Resultado de série por time nesta semana (+1 vitória, −1 derrota).</summary>
-    public Dictionary<int, List<int>> SeriesResults { get; } = [];
-    public List<Fixture> PlayedFixtures { get; } = [];
-    /// <summary>Partidas narradas do time humano (relatório pós-jogo).</summary>
-    public List<MatchResult> HumanMatches { get; } = [];
 }

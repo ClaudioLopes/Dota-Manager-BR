@@ -1,0 +1,118 @@
+@page "/c/{Id:int}/mercado"
+@inject Api Api
+
+<PageTitle>Mercado · Dota Manager</PageTitle>
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>Mercado</h1>
+    @if (dash is not null)
+    {
+        <span class="muted">Caixa @Fmt.Money(dash.Cash) · @(dash.TransferWindowOpen ? "janela aberta: agentes livres e jogadores com contrato" : "janela fechada: só agentes livres")</span>
+    }
+</div>
+
+<div class="grid g-side">
+    <section class="panel flush">
+        <div class="row" style="padding:1rem 1.1rem">
+            <label>Posição
+                <select @bind="position" @bind:after="Load">
+                    <option value="0">Todas</option>
+                    @for (var p = 1; p <= 5; p++) { <option value="@p">@p · @Fmt.Pos(p)</option> }
+                </select>
+            </label>
+            <label>Mostrar
+                <select @bind="show" @bind:after="Load">
+                    <option value="true">Agentes livres</option>
+                    <option value="false">Todos os jogadores</option>
+                </select>
+            </label>
+            <label>Nick<input @bind="search" @bind:after="Load" placeholder="buscar" /></label>
+        </div>
+        <table>
+            <thead><tr><th>Jogador</th><th>Pos</th><th class="num">Ov</th><th class="num">Pot.</th><th class="num">Idade</th><th>Time</th><th class="num">Valor</th><th class="num">Pede/sem</th></tr></thead>
+            <tbody>
+                @foreach (var p in players)
+                {
+                    <tr class="clickable @(selected?.Id == p.Id ? "sel" : "")" @onclick="@(() => Select(p))">
+                        <td><b>@p.Nick</b> <span class="muted small">@string.Join(", ", p.Traits.Select(Fmt.Trait))</span></td>
+                        <td>@p.Position</td>
+                        <td class="num @Fmt.AttrClass(p.Overall)">@Fmt.Num(p.Overall)</td>
+                        <td class="num muted">@p.PotentialMin–@p.PotentialMax</td>
+                        <td class="num">@p.Age</td>
+                        <td class="small">@(p.Team?.Name ?? "livre")</td>
+                        <td class="num small">@Fmt.Money(p.MarketValue)</td>
+                        <td class="num small">@Fmt.Money(p.SalaryDemand)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        @if (selected is null) { <p class="muted">Escolha um jogador para ver os detalhes e fazer uma proposta.</p> }
+        else
+        {
+            <PlayerCard P="selected" />
+            <h2 style="margin-top:1rem">Proposta</h2>
+            <div class="grid g2" style="gap:.6rem">
+                <label>Salário semanal (US$)<input type="number" step="100" @bind="salary" /></label>
+                <label>Duração
+                    <select @bind="seasons"><option value="1">1 temporada</option><option value="2">2 temporadas</option><option value="3">3 temporadas</option></select>
+                </label>
+                <label>Papel prometido
+                    <select @bind="role"><option value="Titular">Titular</option><option value="Reserva">Reserva</option></select>
+                </label>
+                @if (selected.Team is not null)
+                {
+                    <label>Taxa de transferência (US$)<input type="number" step="1000" @bind="fee" /></label>
+                }
+            </div>
+            <p class="muted small">O clube aceita a partir de 110% do valor de mercado (90% se o jogador estiver insatisfeito). Prometer titular e não cumprir por 3 semanas derruba a moral.</p>
+            <button class="primary" @onclick="MakeOffer">Enviar proposta</button>
+            <Notice Result="result" />
+        }
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private DashboardDto? dash;
+    private List<PlayerDto> players = [];
+    private PlayerDto? selected;
+    private int position;
+    private string show = "true";
+    private bool freeOnly => show == "true";
+    private string search = "";
+    private double salary, fee;
+    private int seasons = 2;
+    private string role = "Titular";
+    private CommandResultDto? result;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        dash = await Api.Dashboard(Id);
+        await Load();
+    }
+
+    private async Task Load() => players = await Api.Players(Id, freeOnly, position == 0 ? null : position, search) ?? [];
+
+    private void Select(PlayerDto p)
+    {
+        selected = p;
+        salary = Math.Ceiling(p.SalaryDemand / 100) * 100;
+        fee = p.Team is null ? 0 : Math.Ceiling(p.MarketValue * 1.1 / 1000) * 1000;
+        result = null;
+    }
+
+    private async Task MakeOffer()
+    {
+        if (selected is null) return;
+        result = await Api.Offer(Id, new OfferRequest(selected.Id, salary, seasons, role, fee));
+        if (result.Ok)
+        {
+            dash = await Api.Dashboard(Id);
+            await Load();
+            selected = null;
+        }
+    }
+}

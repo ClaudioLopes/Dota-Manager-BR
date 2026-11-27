@@ -1,0 +1,120 @@
+@page "/c/{Id:int}/treino"
+@inject Api Api
+
+<PageTitle>Treino e draft · Dota Manager</PageTitle>
+
+@if (team is null) { <p class="muted">Carregando…</p> return; }
+
+<div class="grid g2">
+    <section class="panel">
+        <h2>Plano de treino da semana</h2>
+        <p class="muted small">Distribua 10 slots. Mais slots numa área: mais ganho e mais fadiga. Com fadiga acima de 85 há 15% de chance de burnout (2 semanas fora).</p>
+        @foreach (var t in Types)
+        {
+            var type = t.Key;
+            <div class="slot-row">
+                <div>
+                    <div>@Fmt.Training(type)</div>
+                    <div class="muted small">@t.Value</div>
+                </div>
+                <button disabled="@(slots[type] == 0)" @onclick="@(() => slots[type]--)">−</button>
+                <div class="n">@slots[type]</div>
+                <button disabled="@(Total >= 10 || (type == "Scouting" && slots[type] >= 1))" @onclick="@(() => slots[type]++)">+</button>
+            </div>
+        }
+        <div class="row" style="margin-top:.8rem">
+            <b class="@(Total == 10 ? "good" : "bad")">@Total / 10 slots</b>
+            <div class="spacer"></div>
+            <button class="primary" disabled="@(Total != 10)" @onclick="SaveTraining">Salvar treino</button>
+        </div>
+        <Notice Result="trainResult" />
+        @if (team.Coach is { } coach)
+        {
+            <p class="muted small">Coach: @coach.Name · qualidade @Fmt.Num(coach.Quality) · draft @Fmt.Num(coach.Draft) · gestão de pessoas @Fmt.Num(coach.PeopleManagement) · @Fmt.Money(coach.WeeklySalary)/sem</p>
+        }
+        <p class="muted small">Fadiga média do elenco: @Fmt.Num(team.Roster.Average(p => p.Fatigue), "0")</p>
+    </section>
+
+    <section class="panel">
+        <h2>Instruções de draft</h2>
+        <div class="grid" style="gap:.5rem">
+            @foreach (var (lvl, title, desc) in Levels)
+            {
+                <label style="flex-direction:row;gap:.6rem;align-items:flex-start;color:var(--text);cursor:pointer">
+                    <input type="radio" name="lvl" checked="@(level == lvl)" @onchange="@(() => level = lvl)" />
+                    <span><b>@title</b><br /><span class="muted small">@desc</span></span>
+                </label>
+            }
+        </div>
+        @if (level == "Diretrizes")
+        {
+            <div class="grid" style="gap:.6rem;margin-top:.8rem">
+                <label>Estilo
+                    <select @bind="style">
+                        <option value="Nenhum">Nenhum</option><option value="Luta">Luta</option><option value="Push">Push</option>
+                        <option value="LateGame">Late game</option><option value="PickOff">Pick-off</option>
+                    </select>
+                </label>
+                @for (var i = 0; i < 3; i++)
+                {
+                    var idx = i;
+                    <label>Ban prioritário @(idx + 1)
+                        <select value="@bans[idx]" @onchange="@(e => bans[idx] = int.Parse(e.Value!.ToString()!))">
+                            <option value="0">—</option>
+                            @foreach (var h in heroes) { <option value="@h.HeroId">@h.Name (@h.Tier)</option> }
+                        </select>
+                    </label>
+                }
+                <p class="muted small">O capitão segue a diretriz quando o herói está entre as 5 melhores opções dele.</p>
+            </div>
+        }
+        <div class="row" style="margin-top:.8rem"><button class="primary" @onclick="SaveDraft">Salvar instruções</button></div>
+        <Notice Result="draftResult" />
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private TeamDto? team;
+    private List<MetaHeroDto> heroes = [];
+    private Dictionary<string, int> slots = [];
+    private string level = "Livre", style = "Nenhum";
+    private int[] bans = new int[3];
+    private CommandResultDto? trainResult, draftResult;
+    private int Total => slots.Values.Sum();
+
+    private static readonly Dictionary<string, string> Types = new()
+    {
+        ["LastHitMecanica"] = "Last hit, mecânica · +6 fadiga/slot",
+        ["Laning"] = "Laning, reação · +6",
+        ["ReplayReview"] = "Leitura de mapa, decisão · +3",
+        ["TeamfightDrills"] = "Posicionamento, comunicação, teamplay · +7",
+        ["PoolDeHeroi"] = "Domínio +6 a +10 num herói do pool · +4",
+        ["EstrategiaDraft"] = "Draft IQ do capitão, familiaridade com o meta · +2",
+        ["Descanso"] = "Fadiga −15, moral +3",
+        ["Scouting"] = "Relatório do adversário (máx. 1): o capitão conhece o herói assinatura dele",
+    };
+
+    private static readonly (string, string, string)[] Levels =
+    [
+        ("Livre", "Livre", "O capitão decide tudo. +1 de moral para ele por série."),
+        ("Diretrizes", "Diretrizes", "Até 3 bans prioritários e um estilo; o capitão segue quando possível."),
+        ("AoVivo", "Ao vivo", "Você faz cada pick e ban com 3 sugestões da IA. −2 de moral do capitão por jogo (−4 se Teimoso ou Líder nato)."),
+    ];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        team = await Api.Team(Id);
+        heroes = (await Api.Heroes() ?? []).OrderBy(h => h.Name).ToList();
+        if (team is null) return;
+        slots = Types.Keys.ToDictionary(k => k, k => team.Training.GetValueOrDefault(k));
+        level = team.Guidelines.Level;
+        style = team.Guidelines.Style;
+        bans = team.Guidelines.PriorityBans.Concat([0, 0, 0]).Take(3).ToArray();
+    }
+
+    private async Task SaveTraining() => trainResult = await Api.Training(Id, new TrainingRequest(slots));
+
+    private async Task SaveDraft() =>
+        draftResult = await Api.DraftInstructions(Id, new DraftInstructionsRequest(level, level == "Diretrizes" ? bans.Where(b => b > 0).Distinct().ToList() : [], style));
+}

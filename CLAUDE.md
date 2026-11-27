@@ -23,10 +23,14 @@ Jogo de navegador de gestão de equipe de Dota 2. Especificação completa em do
 - dotnet run --project src/DotaManager.DataLab -- real-data [--offline]   (calibration-targets.json, draft-priors-{patch}.json, team-styles.json; ~10 consultas ao explorer)
 - dotnet run --project src/DotaManager.DataLab -- verify --sample 5   (confere o explorer contra GET /matches/{id})
 - dotnet run --project src/DotaManager.DataLab -- reserved-nicks   (hashes dos nicks de pros reais em data/reserved-nicks.json; o gerador evita esses nicks)
-- dotnet run --project src/DotaManager.Api   (GET /api/meta/heroes)
+- dotnet run --project src/DotaManager.Api --urls http://localhost:5199 --Meta:SyncEnabled=false   (o jogo: API + front Blazor na mesma origem; abra http://localhost:5199)
 
 ## Estado
-- Fases 0, 1, 1.5, 2 e 3 implementadas. Próxima: Fase 4 (API e front). A carreira ainda é só em memória: persistir Career/Team/Contract/Fixture no EF (seção 9.2) entra com a API.
+- Fases 0 a 4 implementadas (MVP jogável no navegador). Próxima: Fase 5 (deploy no Fly.io, backup, balanceamento com partidas reais do jogador).
+- Fase 4: Api serve o Blazor WASM (UseBlazorFrameworkFiles) e os endpoints da seção 9.3 (CareerEndpoints.cs). DTOs em DotaManager.Contracts (o front não referencia o motor).
+- Carreira persistida como um documento JSON por linha (tabela Careers, EfCareerStore com cache em memória e trava por carreira), não nas tabelas relacionais da seção 9.2. A tabela é criada com CREATE TABLE IF NOT EXISTS; trocar por migrations do EF no deploy.
+- Semana retomável: CareerEngine.AdvanceWeek abre a semana (decisões, treino), joga, e com interferência "AoVivo" pausa no jogo do humano (Career.LiveGame + Career.PendingWeek salvos). ApplyLiveAction aplica a escolha, o capitão adversário responde e, no fim do draft, o jogo é simulado. Cada jogo tem seed próprio (carreira, série, jogo), então a pausa não muda o resultado.
+- Teste de aceite da Fase 4: tests/.../Api/FullSeasonApiTests joga uma temporada inteira pela API (com drafts ao vivo) até a final do TI.
 - Carreira (Simulation/Career): WorldGenerator, Competition (liga, playoffs, qualificatório, TI suíço + dupla eliminação), SeriesPlayer, WeeklyCare (treino, fadiga, moral), AiManager (escalação, mercado, renovações), OffSeason, Board, CareerEngine.AdvanceWeek. Constantes em data/career.json.
 - Application/Career/CareerService: comandos do manager (treino, escalação, draft, propostas, rescisão) validados.
 - Economia (decisões da calibração, todas em career.json): curva de salário mais baixa que o "1k–15k" sugere (mediano ~US$ 3,5 mil); teto de folha da IA = patrocínio × 1,05 + (caixa − reserva) / 2 temporadas, limitado a +100% do patrocínio; compras pagas com excesso de caixa têm contrato de 1 temporada; 50% dos prêmios vão para o elenco; time rico melhora o coach, endividado troca por interino; endividado vende com 20% de desconto.

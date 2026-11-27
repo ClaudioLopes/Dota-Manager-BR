@@ -55,7 +55,13 @@ public static class WorldGenerator
         // Time do jogador: o 5º de força da região escolhida (meio da tabela), renomeado se pedido.
         var human = c.TeamsIn(options.Region).OrderByDescending(t => t.Prestige).ElementAt(Math.Min(4, cfg.World.TeamsPerRegion - 1));
         human.IsHuman = true;
-        if (!string.IsNullOrWhiteSpace(options.TeamName)) human.Name = options.TeamName;
+        if (!string.IsNullOrWhiteSpace(options.TeamName))
+        {
+            human.Name = options.TeamName;
+            // Sem tag informada, deriva das iniciais do novo nome (a do nome gerado não faria sentido).
+            human.Tag = string.Concat(options.TeamName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0])));
+            if (human.Tag.Length < 2) human.Tag = options.TeamName[..Math.Min(3, options.TeamName.Length)].ToUpperInvariant();
+        }
         if (!string.IsNullOrWhiteSpace(options.TeamTag)) human.Tag = options.TeamTag;
         human.Cash = options.Difficulty switch
         {

@@ -1,0 +1,120 @@
+using DotaManager.Contracts;
+using DotaManager.Domain.Career;
+using DotaManager.Domain.Players;
+using DotaManager.Simulation.Career;
+using DotaManager.Simulation.Draft;
+using CareerState = DotaManager.Domain.Career.Career;
+
+namespace DotaManager.Api;
+
+/// <summary>Domínio → DTOs da API.</summary>
+public static class Mapping
+{
+    public static TeamRefDto Ref(CareerState c, int teamId) =>
+        c.Teams.TryGetValue(teamId, out var t) ? new TeamRefDto(t.Id, t.Name, t.Tag, t.Region) : new TeamRefDto(teamId, "(time extinto)", "—", "");
+
+    public static FixtureDto Fixture(CareerState c, Fixture f) => new(
+        f.Id, f.Season, f.Week, f.Tournament.ToString(), f.Region, f.Stage, Ref(c, f.TeamA), Ref(c, f.TeamB), f.BestOf,
+        f.WinsA, f.WinsB, f.Played, f.Played ? f.Winner : null,
+        f.Games.Select((g, i) => new GameDto(g.Winner, g.DurationMin, g.KillsA, g.KillsB, g.KeyFactor,
+            c.MatchReports.Any(r => r.Id == SeriesPlayer.ReportId(f, i + 1)) ? SeriesPlayer.ReportId(f, i + 1) : null)).ToList());
+
+    public static InboxDto Inbox(InboxMessage m, int index) => new(index, m.Season, m.Week, m.Kind.ToString(), m.Title, m.Body, m.Read);
+
+    public static DashboardDto Dashboard(GameServices g, CareerState c, int careerId)
+    {
+        var ctx = g.Ctx;
+        var t = c.HumanTeam;
+        var mine = c.Fixtures.Where(f => f.Season == c.Season && (f.TeamA == t.Id || f.TeamB == t.Id)).ToList();
+        var next = mine.Where(f => !f.Played && f.Week >= c.Week).OrderBy(f => f.Week).ThenBy(f => f.Id).FirstOrDefault();
+        var recent = c.Fixtures.Where(f => f.Played && (f.TeamA == t.Id || f.TeamB == t.Id)).OrderByDescending(f => f.Season).ThenByDescending(f => f.Id).Take(5);
+        var standings = Competition.Standings(c, t.Region).Select(r => r.TeamId).ToList();
+        return new DashboardDto(
+            careerId, c.Season, c.Week, Competition.WeekPhase(ctx, c.Week), Ref(c, t.Id), Math.Round(t.Cash), t.WeeklySponsor,
+            Economy.WeeklyExpenses(c, t), Math.Round(t.Prestige, 1), Math.Round(c.BoardConfidence), Board.Describe(c.Goal), c.Fired,
+            ctx.Config.Calendar.TransferWindows.Contains(c.Week), c.LiveGame is not null, Math.Round(t.Teamplay), Math.Round(t.MetaFamiliarity),
+            standings.IndexOf(t.Id) + 1, next is null ? null : Fixture(c, next), recent.Select(f => Fixture(c, f)).ToList(),
+            c.Inbox.Count(m => !m.Read), c.Inbox.Select(Inbox).Reverse().Take(6).ToList(), c.MetaPatch);
+    }
+
+    public static PlayerDto Player(GameServices g, CareerState c, Player p)
+    {
+        var ctx = g.Ctx;
+        var team = c.TeamOf(p.Id);
+        var contract = c.Contracts.GetValueOrDefault(p.Id);
+        // Potencial escondido (seção 5.5): faixa larga para quem é de fora, estreita para o próprio elenco.
+        var mine = team?.IsHuman == true;
+        var width = mine ? 1 : 3;
+        var offset = (p.Id * 7 % 3) - 1;
+        var center = (int)Math.Round(p.Potential) + (mine ? 0 : offset);
+        return new PlayerDto(
+            p.Id, p.Nick, p.RealName, p.Nationality, p.Age, p.Position, p.Archetype, Math.Round(ctx.Overall(p), 1),
+            PlayerAttributes.All.ToDictionary(a => a.ToString(), a => p.Attributes.Display(a)),
+            Math.Clamp(center - width, 1, 20), Math.Clamp(center + width, 1, 20),
+            Math.Round(p.Morale), Math.Round(p.Fatigue), p.Form, p.Traits.Select(x => x.ToString()).ToList(),
+            p.HeroPool.OrderByDescending(h => h.Mastery).Select(h => new HeroPoolDto(h.HeroId, g.HeroName(h.HeroId), g.HeroIcon(h.HeroId),
+                g.Hero(h.HeroId)?.Tier.ToString() ?? "?", Math.Round(h.Mastery), h.IsSignature)).ToList(),
+            contract is null ? null : new ContractDto(contract.WeeklySalary, contract.EndSeason, contract.PromisedRole.ToString(), contract.Origin),
+            team is null ? null : Ref(c, team.Id), Economy.MarketValue(ctx, p), Economy.SalaryDemand(ctx, p),
+            c.Unavailable.GetValueOrDefault(p.Id));
+    }
+
+    public static TeamDto Team(GameServices g, CareerState c, Team t) => new(
+        Ref(c, t.Id),
+        t.Roster.Where(c.Players.ContainsKey).Select(id => Player(g, c, c.Players[id])).OrderBy(p => p.Position).ToList(),
+        t.Starters, t.CaptainId,
+        Enum.GetValues<TrainingType>().ToDictionary(x => x.ToString(), t.Training.Of),
+        new GuidelinesDto(t.Guidelines.Level.ToString(), t.Guidelines.PriorityBans, t.Guidelines.Style.ToString()),
+        t.Coach is null ? null : new CoachDto(t.Coach.Name, t.Coach.Quality, t.Coach.Draft, t.Coach.PeopleManagement, t.Coach.WeeklySalary),
+        Math.Round(t.Cash), t.WeeklySponsor, Economy.WeeklyExpenses(c, t), Math.Round(t.Teamplay), Math.Round(t.MetaFamiliarity), t.Titles, t.Aegis);
+
+    public static MatchReportDto Report(GameServices g, CareerState c, MatchReport r)
+    {
+        IReadOnlyList<ReportPlayerDto> Side(int s) => Enumerable.Range(0, 5).Select(slot => new ReportPlayerDto(
+            r.PlayerNicks[s][slot], r.PicksHeroIds[s][slot], g.HeroName(r.PicksHeroIds[s][slot]), g.HeroIcon(r.PicksHeroIds[s][slot]),
+            r.PlayerKills[s][slot], r.PlayerDeaths[s][slot])).ToList();
+        return new MatchReportDto(
+            r.Id, r.FixtureId, r.GameNumber, r.Season, r.Week, r.Stage, Ref(c, r.RadiantTeamId), Ref(c, r.DireTeamId), r.WinnerTeamId,
+            r.DurationMin, r.Kills, [Side(0), Side(1)], [r.BansHeroIds[0], r.BansHeroIds[1]],
+            [r.BansHeroIds[0].Select(g.HeroName).ToList(), r.BansHeroIds[1].Select(g.HeroName).ToList()],
+            r.DraftScore, r.FirstPickSide, r.KeyFactor, r.Factors,
+            r.Events.Select(e => new ReportEventDto(e.Clock, e.Kind, e.Side, e.Text)).ToList());
+    }
+
+    public static LiveDraftDto LiveDraft(GameServices g, CareerState c, DraftEngine engine)
+    {
+        var live = c.LiveGame!;
+        var meta = g.Ctx.Meta;
+        var f = c.Fixtures.First(x => x.Id == live.FixtureId);
+        var humanLineup = (live.HumanSide == 0 ? live.RadiantLineup : live.DireLineup).Select(id => c.Players[id]).ToArray();
+        int[][] lineups = [live.RadiantLineup, live.DireLineup];
+        var result = engine.Result();
+        IReadOnlyList<DraftSlotDto> Picks(int side) => Enumerable.Range(0, 5).Select(slot =>
+        {
+            var h = result.Picks[side][slot];
+            var heroId = h >= 0 ? meta.HeroIds[h] : 0;
+            return new DraftSlotDto(slot, c.Players[lineups[side][slot]].Nick, heroId, h >= 0 ? meta.Names[h] : "", heroId > 0 ? g.HeroIcon(heroId) : "");
+        }).ToList();
+
+        var complete = engine.IsComplete;
+        var suggestions = complete || engine.CurrentSide != live.HumanSide ? [] : engine.Suggest(live.HumanSide)
+            .Select(s => new DraftSuggestionDto(meta.HeroIds[s.HeroIndex], meta.Names[s.HeroIndex], s.Slot, Math.Round(s.Score, 1), s.Reason)).ToList();
+        var heroes = Enumerable.Range(0, meta.Count).Select(h =>
+        {
+            var info = g.Hero(meta.HeroIds[h]);
+            return new DraftHeroDto(meta.HeroIds[h], meta.Names[h], info?.ImgUrl ?? "", info?.IconUrl ?? "", meta.Tiers[h].ToString(),
+                Math.Round(meta.Power[h], 1), Enumerable.Range(1, 5).Where(p => meta.IsViable(h, p)).ToArray(), engine.IsAvailable(h),
+                humanLineup.Select(p => Math.Round(p.MasteryOf(meta.HeroIds[h]))).ToArray());
+        }).OrderBy(x => x.Tier).ThenByDescending(x => x.Power).ToList();
+
+        var step = complete ? null : engine.CurrentStep;
+        var (winsA, winsB) = (f.WinsA, f.WinsB);
+        return new LiveDraftDto(
+            f.Id, live.GameNumber, f.Stage, live.HumanSide, Ref(c, live.RadiantTeamId), Ref(c, live.DireTeamId), live.FirstPickSide,
+            engine.StepIndex, g.Ctx.DraftOrder.Count, complete ? -1 : engine.CurrentSide, step is null ? "" : step.IsPick ? "pick" : "ban",
+            step?.Phase ?? 3, complete,
+            [result.Bans[0].Select(h => meta.HeroIds[h]).ToList(), result.Bans[1].Select(h => meta.HeroIds[h]).ToList()],
+            [Picks(0), Picks(1)], suggestions, [Math.Round(result.Score[0], 1), Math.Round(result.Score[1], 1)], heroes,
+            $"{Ref(c, f.TeamA).Name} {winsA} x {winsB} {Ref(c, f.TeamB).Name}");
+    }
+}

@@ -23,6 +23,14 @@ public sealed class PlayerAttributes
 
     public PlayerAttributes(double all) => Array.Fill(_values, Math.Clamp(all, Min, Max));
 
+    /// <summary>Os 12 valores na ordem do enum, para salvar e carregar a carreira.</summary>
+    [System.Text.Json.Serialization.JsonInclude]
+    public double[] Values
+    {
+        get => _values;
+        private set => Array.Copy(value, _values, Math.Min(value.Length, _values.Length));
+    }
+
     public double this[Attribute a]
     {
         get => _values[(int)a];
@@ -82,5 +90,6 @@ public sealed class Player
 
     public bool InPool(int heroId) => HeroPool.Exists(h => h.HeroId == heroId);
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public PlayerHero? Signature => HeroPool.Find(h => h.IsSignature);
 }

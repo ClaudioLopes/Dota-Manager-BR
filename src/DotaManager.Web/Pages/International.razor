@@ -1,0 +1,77 @@
+@page "/c/{Id:int}/ti"
+@inject Api Api
+
+<PageTitle>The International · Dota Manager</PageTitle>
+
+@if (ti is null) { <p class="muted">Carregando…</p> return; }
+
+<h1>The International @ti.Season</h1>
+
+@if (ti.Qualified.Count == 0)
+{
+    <section class="panel">
+        <p class="muted">Os 16 classificados saem na semana 21: 6 campeões regionais, 4 convites pelos pontos de circuito e 6 vencedores dos qualificatórios regionais.
+        A fase suíça é nas semanas 22–23 e os playoffs em dupla eliminação nas semanas 24–25 (final BO5).</p>
+    </section>
+    return;
+}
+
+<div class="grid g-side">
+    <div class="grid">
+        @if (ti.Placements.Count > 0)
+        {
+            <section class="panel">
+                <h2>Classificação final</h2>
+                <table><tbody>
+                    @foreach (var (team, place) in ti.Placements.OrderBy(x => x.Value).Select(x => (ti.Qualified.FirstOrDefault(q => q.Id == x.Key), x.Value)))
+                    {
+                        <tr class="@(team?.Id == humanId ? "me" : "")"><td style="width:3rem">@(place == 1 ? "🏆" : $"{place}º")</td><td><b>@team?.Name</b></td><td class="muted">@team?.Region</td></tr>
+                    }
+                </tbody></table>
+            </section>
+        }
+        @foreach (var group in ti.Fixtures.GroupBy(f => StageGroup(f.Stage)))
+        {
+            <section class="panel flush">
+                <h2>@group.Key</h2>
+                <table><tbody>
+                    @foreach (var f in group) { <FixtureLine F="f" CareerId="Id" HumanTeamId="humanId" /> }
+                </tbody></table>
+            </section>
+        }
+    </div>
+    <section class="panel">
+        <h2>Fase suíça</h2>
+        <p class="muted small">3 vitórias classificam; 3 derrotas eliminam.</p>
+        <table>
+            <thead><tr><th>Time</th><th class="num">V</th><th class="num">D</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in ti.Swiss)
+                {
+                    <tr class="@(s.Team.Id == humanId ? "me" : "")">
+                        <td>@s.Team.Name <span class="muted small">@s.Team.Region</span></td><td class="num">@s.Wins</td><td class="num">@s.Losses</td>
+                        <td>@(s.Wins >= 3 ? "✔" : s.Losses >= 3 ? "✕" : "")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private TiDto? ti;
+    private int humanId;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        ti = await Api.Ti(Id);
+        humanId = (await Api.Dashboard(Id))!.Team.Id;
+    }
+
+    private static string StageGroup(string s) =>
+        s.StartsWith("TI-Swiss") ? "Fase suíça · rodada " + s[^1]
+        : s == "TI-GF" ? "Grande final (BO5)"
+        : s.StartsWith("TI-WB") ? "Playoffs · chave superior"
+        : "Playoffs · chave inferior";
+}

@@ -14,6 +14,7 @@ public static class InfrastructureServiceCollectionExtensions
     {
         services.AddDbContext<DotaManagerDbContext>(o => o.UseSqlite(connectionString));
         services.AddScoped<IMetaSnapshotStore, EfMetaSnapshotStore>();
+        services.AddSingleton<DotaManager.Application.Career.ICareerStore, EfCareerStore>();
         services.AddOpenDotaMeta();
         services.AddScoped<MetaSyncCoordinator>();
         if (enableMetaSyncJob) services.AddHostedService<MetaSyncJob>();
@@ -27,6 +28,7 @@ public static class SeedMetaInitializer
     public static async Task<bool> EnsureSeededAsync(DotaManagerDbContext db, IMetaSnapshotStore store, string seedPath, CancellationToken ct = default)
     {
         await db.Database.EnsureCreatedAsync(ct);
+        await db.EnsureCareerTableAsync(ct);
         if (await store.AnyAsync(ct)) return false;
         var snapshot = await MetaSnapshotJson.LoadAsync(seedPath, ct);
         await store.AddAsync(snapshot, ct);

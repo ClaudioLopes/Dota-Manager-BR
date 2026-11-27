@@ -1,0 +1,56 @@
+@* Detalhe de um jogador: atributos, potencial estimado, traços, hero pool e contrato. *@
+<div>
+    <div class="row">
+        <div>
+            <div style="font-size:1.25rem;font-weight:700">@P.Nick</div>
+            <div class="muted small">@P.RealName · @P.Nationality · @P.Age anos · @Fmt.Pos(P.Position) · @P.Archetype</div>
+        </div>
+        <div class="spacer"></div>
+        <div style="text-align:right">
+            <div class="muted small">Overall</div>
+            <div style="font-size:1.6rem;font-weight:700" class="@Fmt.AttrClass(P.Overall)">@Fmt.Num(P.Overall)</div>
+        </div>
+    </div>
+
+    <div class="row small" style="margin:.6rem 0">
+        <span class="pill">Potencial @P.PotentialMin–@P.PotentialMax</span>
+        <span class="pill">Moral @P.Morale</span>
+        <span class="pill @(P.Fatigue >= 75 ? "loss" : "")">Fadiga @P.Fatigue</span>
+        <span class="pill">Forma @Fmt.Num(P.Form, "+0.0;-0.0;0")</span>
+        @foreach (var trait in P.Traits) { <span class="pill">@Fmt.Trait(trait)</span> }
+        @if (P.UnavailableWeeks > 0) { <span class="pill loss">Fora por @P.UnavailableWeeks sem.</span> }
+    </div>
+
+    <div class="attrs small">
+        @foreach (var (name, value) in P.Attributes) { <div><span class="muted">@Fmt.Attr(name)</span><span class="@Fmt.AttrClass(value)">@value</span></div> }
+    </div>
+
+    <h3 style="margin-top:1rem">Hero pool</h3>
+    <table class="small">
+        <tbody>
+            @foreach (var h in P.Heroes)
+            {
+                <tr>
+                    <td style="width:40px"><img class="hero-ico" src="@h.IconUrl" alt="" /></td>
+                    <td>@h.Name @(h.Signature ? "★" : "")</td>
+                    <td><span class="tier tier-@h.Tier">@h.Tier</span></td>
+                    <td class="num">@h.Mastery</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="small muted" style="margin-top:.6rem">
+        @if (P.Contract is { } k)
+        {
+            <span>Contrato: @Fmt.Money(k.WeeklySalary)/sem até a temporada @k.EndSeason (@k.Role, @k.Origin)</span>
+        }
+        else { <span>Agente livre</span> }
+        · valor de mercado @Fmt.Money(P.MarketValue) · pede @Fmt.Money(P.SalaryDemand)/sem
+        @if (P.Team is { } t) { <span> · @t.Name</span> }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PlayerDto P { get; set; } = default!;
+}

@@ -44,11 +44,14 @@ var priorsPath = DataFile($"draft-priors-{snapshot.Patch}.json");
 var priors = File.Exists(priorsPath) ? await RealDataFiles.LoadAsync<DraftPriors>(priorsPath) : null;
 var balanceNode = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(DataFile("balance.json")))!;
 // --set match.k=18 --set draft.lambda=1.5 : muda uma constante só nesta execução (para calibrar).
+// --set career.ai.maxExcessShare=0.5 : o mesmo para o career.json.
+var careerNode = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(DataFile("career.json")))!;
 for (var i = 0; i < args.Length - 1; i++)
 {
     if (args[i] != "--set") continue;
     var (path, value) = (args[i + 1].Split('=')[0].Split('.'), args[i + 1].Split('=')[1]);
     var node = balanceNode;
+    if (path[0] == "career") { node = careerNode; path = path[1..]; }
     foreach (var part in path[..^1]) node = node[part]!;
     node[path[^1]] = System.Text.Json.Nodes.JsonValue.Create(double.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
 }
@@ -82,7 +85,7 @@ if (args.Contains("--dump-career"))
 
 if (Arg("--career", "0") is var seasonsArg && int.Parse(seasonsArg) > 0)
 {
-    var careerConfig = CareerConfig.FromJson(await File.ReadAllTextAsync(DataFile("career.json")));
+    var careerConfig = CareerConfig.FromJson(careerNode.ToJsonString());
     var weights = PositionWeights.FromJson(await File.ReadAllTextAsync(DataFile("position-weights.json")));
     var careerCtx = new DotaManager.Simulation.Career.CareerContext(meta, balance, careerConfig, order, weights, archetypes, names, reserved, styles);
     var watchArg = Arg("--watch", "");

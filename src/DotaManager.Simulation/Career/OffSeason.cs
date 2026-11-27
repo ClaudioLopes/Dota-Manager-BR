@@ -147,7 +147,13 @@ public static class OffSeason
         // O mercado precisa cobrir as vagas abertas (aposentadorias, contratos encerrados) e ainda sobrar o tamanho-alvo.
         var openSlots = c.Teams.Values.Sum(t => Math.Max(0, 6 - t.Roster.Count));
         var target = ctx.Config.World.FreeAgentsPerRegion * c.Regions.Count + openSlots;
-        var missing = target - c.FreeAgents.Count();
+        // Jogador com contrato vencido conta como agente livre, mas costuma pedir caro: sem novatos suficientes, quem
+        // completa o elenco por último só encontra veteranos de US$ 4 mil+ e estoura a folha. Garante uma oferta
+        // mínima de baratos (salário até CheapFreeAgentSalary) para cobrir as vagas abertas com folga.
+        var cheapLine = ctx.Config.World.CheapFreeAgentSalary;
+        var cheap = c.FreeAgents.Count(p => Economy.SalaryDemand(ctx, p) <= cheapLine);
+        var cheapTarget = openSlots + ctx.Config.World.FreeAgentsPerRegion * c.Regions.Count / 2;
+        var missing = Math.Max(target - c.FreeAgents.Count(), cheapTarget - cheap);
         for (var i = 0; i < missing; i++)
         {
             var region = c.Regions[i % c.Regions.Count];

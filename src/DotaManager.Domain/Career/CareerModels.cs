@@ -12,8 +12,8 @@ public enum SeasonGoal { NaoSerRebaixado, Top4Liga, ClassificarTi, Top8Ti, Vence
 
 public enum ContractRole { Titular, Reserva }
 
-/// <summary>Tipos de treino (seção 5.1). Scrim fica para a fase 2 do produto.</summary>
-public enum TrainingType { LastHitMecanica, Laning, ReplayReview, TeamfightDrills, PoolDeHeroi, EstrategiaDraft, Descanso, Scouting }
+/// <summary>Tipos de treino (seção 5.1). Scrim: treino misto contra outro time (sempre no fim do enum: o JSON salvo usa o nome).</summary>
+public enum TrainingType { LastHitMecanica, Laning, ReplayReview, TeamfightDrills, PoolDeHeroi, EstrategiaDraft, Descanso, Scouting, Scrim }
 
 /// <summary>Plano de treino de IA por perfil (seção 8.6).</summary>
 public enum AiTrainingProfile { Equilibrado, Agressivo, FocoDraft }

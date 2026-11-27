@@ -64,6 +64,21 @@ public class SnapshotTests
     }
 
     [Fact]
+    public void RelatorioDePatch_HeroisNovosEImpactoNoElenco()
+    {
+        var old = Snap("7.41", Enumerable.Range(1, 20).Select(i => (i, (double)i, 1.0)).ToArray());
+        var cur = Snap("7.42", Enumerable.Range(1, 21).Select(i => (i, (double)(21 - i), 1.0)).ToArray());
+        var report = PatchReport.Compare(old, cur);
+        Assert.Equal(["H21"], report.NewHeroes);
+        Assert.Contains("Heróis novos: H21.", report.Body());
+
+        var impact = report.RosterImpact([("Ana", [(1, true), (10, false)]), ("Bia", [(20, false)])]);
+        Assert.Contains(impact, l => l.Contains("Ana (assinatura): H1 subiu"));
+        Assert.Contains(impact, l => l.Contains("Bia: H20 caiu"));
+        Assert.DoesNotContain(impact, l => l.Contains("H21"));
+    }
+
+    [Fact]
     public void Json_IdaEVolta()
     {
         var s = Snap("7.42", (1, 1.0, 1.2), (2, 0.0, 1.0));

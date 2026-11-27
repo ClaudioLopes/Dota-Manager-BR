@@ -89,7 +89,7 @@ public static class Fmt
     {
         "LastHitMecanica" => "Last hit e mecânica", "Laning" => "Laning 1v1", "ReplayReview" => "Replay review",
         "TeamfightDrills" => "Teamfight drills", "PoolDeHeroi" => "Pool de herói", "EstrategiaDraft" => "Estratégia de draft",
-        "Descanso" => "Descanso", "Scouting" => "Scouting do adversário", _ => t,
+        "Descanso" => "Descanso", "Scouting" => "Scouting do adversário", "Scrim" => "Scrim", _ => t,
     };
 
     public static string Attr(string a) => a switch

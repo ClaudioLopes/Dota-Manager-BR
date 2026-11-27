@@ -88,6 +88,7 @@
     "teamStrengthSpread": 1.2,
     "promotedTeamShift": -0.8,
     "newgenShiftPenalty": 0.7,
+    "cheapFreeAgentSalary": 2000,
     "teamNameFirst": [
       "Vortex",
       "Aurora",
@@ -226,7 +227,8 @@
       "PoolDeHeroi": 4,
       "EstrategiaDraft": 2,
       "Scouting": 0,
-      "Descanso": 0
+      "Descanso": 0,
+      "Scrim": 5
     },
     "restFatigue": -15,
     "restMorale": 3,
@@ -242,7 +244,11 @@
     "masteryDecayPerWeek": 1,
     "masteryFloor": 40,
     "masteryFloorThreshold": 70,
-    "masteryPerGamePlayed": 2
+    "masteryPerGamePlayed": 2,
+    "scrimGainFactor": 0.5,
+    "scrimTeamplayPerSlot": 1,
+    "scrimFamiliarityPerSlot": 1,
+    "scrimMasteryPerSlot": 3
   },
   "wellbeing": {
     "fatigueRecoveryPerWeek": 10,

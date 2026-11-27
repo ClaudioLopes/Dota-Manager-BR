@@ -67,6 +67,8 @@ public sealed record WorldConfig
     public double PromotedTeamShift { get; init; } = -0.8;
     /// <summary>Novos talentos saem com força da região menos isto (crescem com treino e idade).</summary>
     public double NewgenShiftPenalty { get; init; } = 0.7;
+    /// <summary>Agente livre "barato" (salário pedido até isto): a virada garante oferta deles para as vagas abertas.</summary>
+    public double CheapFreeAgentSalary { get; init; } = 2000;
     public string[] TeamNameFirst { get; init; } =
         ["Vortex", "Aurora", "Nightfall", "Iron", "Cobalt", "Solar", "Granite", "Neon", "Crimson", "Silent", "Golden", "Frost",
          "Ember", "Obsidian", "Azure", "Storm", "Phantom", "Lunar", "Titan", "Velvet", "Arcane", "Savage", "Northern", "Echo",
@@ -141,7 +143,7 @@ public sealed record TrainingConfig
     {
         [TrainingType.LastHitMecanica] = 6, [TrainingType.Laning] = 6, [TrainingType.ReplayReview] = 3,
         [TrainingType.TeamfightDrills] = 7, [TrainingType.PoolDeHeroi] = 4, [TrainingType.EstrategiaDraft] = 2,
-        [TrainingType.Scouting] = 0, [TrainingType.Descanso] = 0,
+        [TrainingType.Scouting] = 0, [TrainingType.Descanso] = 0, [TrainingType.Scrim] = 5,
     };
     public double RestFatigue { get; init; } = -15;
     public double RestMorale { get; init; } = 3;
@@ -159,6 +161,12 @@ public sealed record TrainingConfig
     public double MasteryFloor { get; init; } = 40;
     public double MasteryFloorThreshold { get; init; } = 70;
     public double MasteryPerGamePlayed { get; init; } = 2;
+    /// <summary>Scrim: treino misto. Ganho de decisão e compostura a uma fração do treino dedicado, um pouco de
+    /// teamplay e familiaridade com o meta, e domínio no herói principal de cada titular.</summary>
+    public double ScrimGainFactor { get; init; } = 0.5;
+    public double ScrimTeamplayPerSlot { get; init; } = 1;
+    public double ScrimFamiliarityPerSlot { get; init; } = 1;
+    public double ScrimMasteryPerSlot { get; init; } = 3;
 }
 
 /// <summary>Seção 5.3: fadiga, moral, forma e burnout.</summary>

@@ -296,6 +296,34 @@ public class ManagerOfficeTests(CareerFixture f)
     }
 
     [Fact]
+    public void Scrim_TeamplayMetaDominioDoHeroiPrincipalEFadiga()
+    {
+        var c = f.NewCareer();
+        var team = c.HumanTeam;
+        Assert.True(new CareerService(Ctx).SetTrainingPlan(c, TrainingPlan.Of((TrainingType.Scrim, 2), (TrainingType.Descanso, 8))).Ok);
+        team.Teamplay = 50;
+        team.MetaFamiliarity = 50;
+        var starter = c.Players[team.Starters[0]];
+        starter.Fatigue = 0;
+        var main = starter.HeroPool.MaxBy(h => h.Mastery)!;
+        foreach (var h in starter.HeroPool) h.Mastery = 40;
+        main.Mastery = 50;
+        var decision = starter.Attributes[DotaManager.Domain.Players.Attribute.DecisionMaking];
+        var week = new WeekState();
+
+        WeeklyCare.Train(Ctx, c, team, new SeededRandom(1), week);
+
+        var t = Ctx.Config.Training;
+        Assert.Equal(50 + 2 * t.ScrimTeamplayPerSlot, team.Teamplay, 6);
+        Assert.Equal(50 + 2 * t.ScrimFamiliarityPerSlot, team.MetaFamiliarity, 6);
+        Assert.Equal(50 + 2 * t.ScrimMasteryPerSlot, main.Mastery, 6);
+        Assert.Contains(WeekState.Key(starter.Id, main.HeroId), week.TrainedHeroes);
+        Assert.True(starter.Attributes[DotaManager.Domain.Players.Attribute.DecisionMaking] >= decision);
+        // 2 slots de scrim (+5 cada) e 8 de descanso (−15 cada): fadiga no piso.
+        Assert.Equal(0, starter.Fatigue);
+    }
+
+    [Fact]
     public void ManagerHumano_SemanaSemPilotoGeraPropostasSoNasJanelas()
     {
         var c = f.NewCareer(4);

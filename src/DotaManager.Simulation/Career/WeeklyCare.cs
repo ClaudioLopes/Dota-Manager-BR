@@ -56,6 +56,17 @@ public static class WeeklyCare
                         week.TrainedHeroes.Add(WeekState.Key(p.Id, focus.HeroId));
                     }
                 }
+                if (type == TrainingType.Scrim)
+                {
+                    foreach (var a in new[] { Attribute.DecisionMaking, Attribute.Composure })
+                        p.Attributes[a] += Gain(ctx, p, a, slots, team.Coach, mentor) * t.ScrimGainFactor;
+                    // Titular joga a scrim com o herói que mais domina.
+                    if (team.Starters.Contains(p.Id) && p.HeroPool.MaxBy(h => h.Mastery) is { } main)
+                    {
+                        main.Mastery = Math.Min(100, main.Mastery + t.ScrimMasteryPerSlot * slots);
+                        week.TrainedHeroes.Add(WeekState.Key(p.Id, main.HeroId));
+                    }
+                }
                 if (type == TrainingType.EstrategiaDraft && p.Id == team.CaptainId)
                     p.Attributes[Attribute.DraftIq] += t.DraftIqPerDraftSlot * slots * Math.Clamp((p.Potential + 2 - p.Attributes[Attribute.DraftIq]) / 10, 0, 1);
                 if (type == TrainingType.Descanso)
@@ -71,7 +82,9 @@ public static class WeeklyCare
         }
 
         team.Teamplay = Math.Clamp(team.Teamplay + t.TeamplayPerDrillSlot * plan.Of(TrainingType.TeamfightDrills), 0, 100);
-        team.MetaFamiliarity = Math.Clamp(team.MetaFamiliarity + t.FamiliarityPerDraftSlot * plan.Of(TrainingType.EstrategiaDraft), 0, 100);
+        team.Teamplay = Math.Clamp(team.Teamplay + t.ScrimTeamplayPerSlot * plan.Of(TrainingType.Scrim), 0, 100);
+        team.MetaFamiliarity = Math.Clamp(team.MetaFamiliarity + t.FamiliarityPerDraftSlot * plan.Of(TrainingType.EstrategiaDraft)
+            + t.ScrimFamiliarityPerSlot * plan.Of(TrainingType.Scrim), 0, 100);
         if (plan.Of(TrainingType.Scouting) > 0) week.Scouted.Add(team.Id);
     }
 

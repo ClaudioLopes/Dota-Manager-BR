@@ -1,6 +1,8 @@
 ﻿@page "/"
 @inject Api Api
 @inject NavigationManager Nav
+@inject OwnerKey Owner
+@inject Microsoft.JSInterop.IJSRuntime JS
 
 <PageTitle>Dota Manager</PageTitle>
 
@@ -49,12 +51,47 @@
     </section>
 </div>
 
+<section class="panel" style="margin-top:1rem">
+    <h2>Código de acesso</h2>
+    <p class="muted small">Suas carreiras ficam presas a este código, guardado neste navegador. Anote-o: se limpar o navegador ou trocar de aparelho, cole o código abaixo para recuperar as carreiras. Não compartilhe: quem tem o código pode jogar e alterar suas carreiras.</p>
+    <div class="row">
+        <code class="code">@Grouped(Owner.Value)</code>
+        <button @onclick="Copy">@(copied ? "Copiado" : "Copiar")</button>
+    </div>
+    <div class="row" style="margin-top:.8rem">
+        <label style="flex:1">Usar outro código<input @bind="otherCode" placeholder="cole aqui o código de outro aparelho" /></label>
+        <button disabled="@string.IsNullOrWhiteSpace(otherCode)" @onclick="UseCode">Entrar com este código</button>
+    </div>
+    @if (codeError is not null) { <div class="msg err">@codeError</div> }
+</section>
+
 @code {
     private List<RegionDto> regions = [];
     private List<CareerSummaryDto>? careers;
     private string teamName = "", teamTag = "", region = "SA", difficulty = "Normal";
     private bool busy;
     private string? error;
+    private string otherCode = "";
+    private string? codeError;
+    private bool copied;
+
+    private static string Grouped(string key) =>
+        string.Join("-", Enumerable.Range(0, (key.Length + 3) / 4).Select(i => key.Substring(i * 4, Math.Min(4, key.Length - i * 4))));
+
+    private async Task Copy()
+    {
+        try { await JS.InvokeVoidAsync("navigator.clipboard.writeText", Grouped(Owner.Value)); copied = true; }
+        catch (Microsoft.JSInterop.JSException) { codeError = "O navegador não deixou copiar: selecione o código e copie à mão."; }
+    }
+
+    /// <summary>Troca a chave deste navegador e recarrega (o cabeçalho X-Owner-Key é lido na inicialização).</summary>
+    private async Task UseCode()
+    {
+        var key = new string(otherCode.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        if (key.Length is < 16 or > 64) { codeError = "Código inválido."; return; }
+        await JS.InvokeVoidAsync("localStorage.setItem", "dm-owner-key", key);
+        Nav.NavigateTo("", forceLoad: true);
+    }
 
     protected override async Task OnInitializedAsync()
     {

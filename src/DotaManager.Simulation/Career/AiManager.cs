@@ -115,8 +115,12 @@ public static class AiManager
             if (pool.Count == 0) pool = c.FreeAgents.ToList();
             if (pool.Count == 0) return;
             var budget = Economy.WeeklyBudget(ctx, c, team);
-            var affordable = pool.Where(p => expenses + Economy.SalaryDemand(ctx, p) <= budget
-                && team.Cash + ctx.Config.Calendar.SeasonWeeks * (team.WeeklySponsor - expenses - Economy.SalaryDemand(ctx, p)) > 0).ToList();
+            // Reserva para as vagas que ainda faltam: com o elenco esvaziado na virada, o primeiro contratado não pode
+            // levar o orçamento todo e deixar o resto do elenco para ser completado acima do teto.
+            var reserveForSlots = c.FreeAgents.Select(p => Economy.SalaryDemand(ctx, p)).OrderBy(x => x)
+                .Take(Math.Max(0, target - team.Roster.Count - 1)).Sum();
+            var affordable = pool.Where(p => expenses + Economy.SalaryDemand(ctx, p) + reserveForSlots <= budget
+                && team.Cash + ctx.Config.Calendar.SeasonWeeks * (team.WeeklySponsor - expenses - reserveForSlots - Economy.SalaryDemand(ctx, p)) > 0).ToList();
             // Nada cabe no orçamento: o mais barato do mercado, de qualquer posição se o da posição for caro
             // (jogar alguém fora da posição custa menos que afundar o caixa com contrato longo).
             Player pick;

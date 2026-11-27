@@ -82,7 +82,15 @@ public sealed class GameServices(IServiceScopeFactory scopes, string dataDir, Me
         c.MetaPatch = now.Snapshot.Patch;
         foreach (var t in c.Teams.Values) t.MetaFamiliarity = now.Context.Config.Training.FamiliarityOnPatch;
         var report = PatchReport.Compare(old, now.Snapshot);
-        c.Message(InboxKind.Patch, report.Headline(), report.Body() + "\nA familiaridade com o meta de todos os times voltou a 40.");
+        var roster = c.HumanTeam.Roster.Where(c.Players.ContainsKey).Select(id => c.Players[id])
+            .Select(p => (p.Nick, p.HeroPool.OrderByDescending(h => h.IsSignature).ThenByDescending(h => h.Mastery).Take(3)
+                .Select(h => (h.HeroId, h.IsSignature))));
+        var impact = report.RosterImpact(roster);
+        var body = report.Body() + (impact.Count > 0
+            ? "\nSeu elenco:\n" + string.Join("\n", impact)
+            : "\nSeu elenco: nenhum herói principal mudou muito.");
+        c.Message(InboxKind.Patch, report.Headline(),
+            body + $"\nA familiaridade com o meta de todos os times voltou a {now.Context.Config.Training.FamiliarityOnPatch:0}.");
     }
 
     public HeroMeta? Hero(int heroId) => _heroes.GetValueOrDefault(heroId);

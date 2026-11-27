@@ -80,6 +80,9 @@ public static class IncomingOffers
 
         if (!ctx.Config.Calendar.TransferWindows.Contains(c.Week) || c.Fired) return;
         var human = c.HumanTeam;
+        // Postos à venda primeiro, com RNG próprio: não mexe no sorteio da proposta espontânea abaixo.
+        c.ForSale.RemoveWhere(id => !human.Roster.Contains(id));
+        foreach (var id in c.ForSale.Order().ToList()) FindBuyers(ctx, c, c.Players[id]);
         if (human.Roster.Count <= e.RosterMin) return;
         var unhappy = human.Roster.Any(id => c.Players.TryGetValue(id, out var p) && p.Morale < ctx.Config.Wellbeing.TransferRequestBelow);
         if (rng.NextDouble() >= o.IncomingOfferChance + (unhappy ? o.IncomingOfferUnhappyBonus : 0)) return;
@@ -117,6 +120,66 @@ public static class IncomingOffers
             "Responda no Mercado antes de avançar a semana.");
     }
 
+    /// <summary>Põe à venda (ou tira). Na janela, os interessados respondem na hora; fora dela, na próxima janela.</summary>
+    public static OfferResult ListForSale(CareerContext ctx, CareerState c, int playerId, bool list)
+    {
+        var human = c.HumanTeam;
+        if (!human.Roster.Contains(playerId) || !c.Players.TryGetValue(playerId, out var p)) return new(false, "Jogador não está no elenco.");
+        if (!list)
+        {
+            c.ForSale.Remove(playerId);
+            return new(true, $"{p.Nick} saiu da lista de venda. Propostas já recebidas continuam valendo esta semana.");
+        }
+        c.ForSale.Add(playerId);
+        var windows = ctx.Config.Calendar.TransferWindows;
+        if (!windows.Contains(c.Week))
+        {
+            var next = windows.Where(w => w > c.Week).DefaultIfEmpty(windows.Min()).First();
+            return new(true, $"{p.Nick} está à venda. A janela está fechada: os interessados fazem propostas na semana {next}{(next < c.Week ? " da próxima temporada" : "")}.");
+        }
+        var n = FindBuyers(ctx, c, p);
+        return n > 0
+            ? new(true, $"{p.Nick} está à venda: {n} proposta(s) chegaram. Responda no Mercado antes de avançar a semana.")
+            : new(true, $"{p.Nick} está à venda, mas nenhum time com caixa e vaga se interessou agora. Ele segue na lista para a próxima janela.");
+    }
+
+    /// <summary>Times da IA com vaga, caixa e uso para o jogador fazem até SaleMaxOffers propostas, válidas nesta semana.</summary>
+    private static int FindBuyers(CareerContext ctx, CareerState c, Player p)
+    {
+        var o = ctx.Config.Office;
+        var e = ctx.Config.Economy;
+        if (Pending(c).Any(x => x.PlayerId == p.Id) || c.Unavailable.ContainsKey(p.Id)) return 0;
+        var rng = new SeededRandom(unchecked(c.Seed * 31 + c.Season * 1009 + c.Week * 131 + p.Id * 7919));
+        var buyers = new List<(Team Team, double Gain)>();
+        foreach (var t in c.Teams.Values.Where(t => !t.IsHuman && t.Roster.Count < e.RosterMax).OrderBy(t => t.Id))
+        {
+            var starter = t.Starters[p.Position - 1];
+            var current = starter >= 0 && c.Players.TryGetValue(starter, out var s) ? ctx.Overall(s, p.Position) : 0;
+            var gain = ctx.Overall(p, p.Position) - current;
+            if (gain >= o.SaleMinGain) buyers.Add((t, gain));
+        }
+        var made = 0;
+        foreach (var (t, gain) in buyers.OrderByDescending(x => x.Gain))
+        {
+            if (made >= o.SaleMaxOffers) break;
+            // Quem mais precisa do jogador paga mais.
+            var need = Math.Clamp((gain - o.SaleMinGain) / 10, 0, 1);
+            var factor = o.SaleFeeMin + (o.SaleFeeMax - o.SaleFeeMin) * (0.5 * need + 0.5 * rng.NextDouble());
+            var (fee, salary) = Terms(ctx, c, p, factor);
+            if (!Affordable(ctx, c, t, fee, salary)) continue;
+            c.ReceivedOffers.Add(new ReceivedOffer
+            {
+                Id = c.NextOfferId++, PlayerId = p.Id, FromTeamId = t.Id, Fee = fee, Salary = salary,
+                Season = c.Season, Week = c.Week, ExpiresWeek = c.Week, Status = OfferStatus.Pendente,
+            });
+            made++;
+        }
+        if (made > 0)
+            c.Message(InboxKind.Transferencia, $"{made} proposta(s) por {p.Nick}",
+                $"{p.Nick} está à venda e {made} time(s) fizeram proposta. Valem só esta semana: responda no Mercado antes de avançar.");
+        return made;
+    }
+
     private static (double Fee, double Salary) Terms(CareerContext ctx, CareerState c, Player p, double factor)
     {
         var o = ctx.Config.Office;
@@ -148,6 +211,7 @@ public static class IncomingOffers
         }
         AiManager.Buy(ctx, c, buyer, p, offer.Fee, offer.Salary, new SeededRandom(unchecked(c.Seed + c.Week * 131 + offer.Id)));
         offer.Status = OfferStatus.Aceita;
+        c.ForSale.Remove(p.Id);
         foreach (var other in Pending(c).Where(x => x.PlayerId == p.Id)) other.Status = OfferStatus.Expirada;
         return new(true, $"{p.Nick} vendido para {buyer.Name} por US$ {offer.Fee:N0}.");
     }

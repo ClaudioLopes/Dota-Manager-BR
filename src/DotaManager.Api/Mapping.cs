@@ -59,7 +59,7 @@ public static class Mapping
             team is null ? null : Ref(c, team.Id), Economy.MarketValue(ctx, p), Economy.SalaryDemand(ctx, p),
             c.Unavailable.GetValueOrDefault(p.Id),
             c.ScoutWeeks.GetValueOrDefault(p.Id), c.ScoutWatch.Contains(p.Id), canRenew,
-            canRenew ? Renewal.MinimumSalary(ctx, p, contract!.PromisedRole) : null);
+            canRenew ? Renewal.MinimumSalary(ctx, p, contract!.PromisedRole) : null, c.ForSale.Contains(p.Id));
     }
 
     public static CoachDto Coach(Coach k) => new(k.Name, k.Quality, k.Draft, k.PeopleManagement, k.WeeklySalary);

@@ -36,7 +36,7 @@ public sealed record PlayerDto(
     IReadOnlyDictionary<string, int> Attributes, int PotentialMin, int PotentialMax, double Morale, double Fatigue, double Form,
     IReadOnlyList<string> Traits, IReadOnlyList<HeroPoolDto> Heroes, ContractDto? Contract, TeamRefDto? Team,
     double MarketValue, double SalaryDemand, int UnavailableWeeks,
-    int ScoutWeeks = 0, bool Watched = false, bool CanRenew = false, double? RenewMinimum = null);
+    int ScoutWeeks = 0, bool Watched = false, bool CanRenew = false, double? RenewMinimum = null, bool ForSale = false);
 
 public sealed record CoachDto(string Name, double Quality, double Draft, double PeopleManagement, double WeeklySalary);
 
@@ -120,5 +120,9 @@ public sealed record ScoutingDto(
     bool ReportAvailable, string Message, ScoutReportDto? Report, IReadOnlyList<PlayerDto> Watchlist, int WatchMax);
 
 public sealed record AccountDto(bool LoggedIn, string? Email);
+
+public sealed record TradeQuoteDto(double MinCash, double TheirValue, double MyValueForThem, string? Problem);
+
+public sealed record TradeRequest(int MyPlayerId, int TheirPlayerId, double Cash);
 
 public sealed record CredentialsRequest(string Email, string Password);

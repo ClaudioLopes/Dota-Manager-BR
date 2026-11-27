@@ -214,6 +214,52 @@ public class CareerTests(CareerFixture f)
     }
 
     [Fact]
+    public void Proposta_TitularCustaMaisAoClubeENaoAceitaSerReserva()
+    {
+        var c = f.NewCareer();
+        c.Week = 1;
+        var owner = c.Teams.Values.First(t => !t.IsHuman && t.Division == 1 && t.Roster.Count > 5);
+        var target = c.Players[owner.Starters[2]];
+        var value = Economy.MarketValue(Ctx, target);
+        var salary = Economy.SalaryDemand(Ctx, target) * 2;
+        Assert.Equal(value * (Ctx.Config.Economy.TransferAcceptRatio + Ctx.Config.Economy.StarterFeeBonus), Offers.ClubPrice(Ctx, owner, target), 1);
+        var cheap = Offers.Evaluate(Ctx, c, c.HumanTeam, new Offer(target.Id, salary, 2, ContractRole.Titular, value * 1.15));
+        Assert.False(cheap.Accepted);
+        Assert.Contains("titular", cheap.Reason);
+        c.HumanTeam.Cash = 10_000_000;
+        var reserve = Offers.Evaluate(Ctx, c, c.HumanTeam, new Offer(target.Id, salary, 2, ContractRole.Reserva, value * 1.35));
+        Assert.False(reserve.Accepted);
+        Assert.Contains("reserva", reserve.Reason);
+    }
+
+    [Fact]
+    public void Proposta_TimeDeMenosPrestigioPrecisaPagarMais()
+    {
+        var c = f.NewCareer();
+        c.Week = 1;
+        var human = c.HumanTeam;
+        human.Cash = 10_000_000;
+        var owner = c.Teams.Values.First(t => !t.IsHuman && t.Division == 1 && t.Roster.Count > 5
+            && t.Roster.Any(id => !t.Starters.Contains(id) && !c.Players[id].Has(Trait.Mercenario)));
+        var target = c.Players[owner.Roster.First(id => !owner.Starters.Contains(id) && !c.Players[id].Has(Trait.Mercenario))];
+        var fee = Offers.ClubPrice(Ctx, owner, target) + 1000;
+        var current = c.Contracts[target.Id].WeeklySalary;
+        var reference = Math.Max(Economy.SalaryDemand(Ctx, target), current);
+
+        // Mesmo prestígio: 11% acima da referência basta em qualquer caso de força dos elencos.
+        human.Prestige = owner.Prestige;
+        var equal = Offers.Evaluate(Ctx, c, human, new Offer(target.Id, reference * 1.11, 2, ContractRole.Titular, fee));
+        Assert.True(equal.Accepted, equal.Reason);
+
+        // 60 pontos a menos: pede até +30%, e a mensagem diz por quê.
+        human.Prestige = owner.Prestige - 60;
+        var low = Offers.Evaluate(Ctx, c, human, new Offer(target.Id, reference * 1.11, 2, ContractRole.Titular, fee));
+        Assert.False(low.Accepted);
+        Assert.Contains("prestígio", low.Reason);
+        Assert.True(Offers.Evaluate(Ctx, c, human, new Offer(target.Id, reference * 1.45, 2, ContractRole.Titular, fee)).Accepted);
+    }
+
+    [Fact]
     public void Comandos_ValidamTreinoEscalacaoEDraft()
     {
         var c = f.NewCareer();

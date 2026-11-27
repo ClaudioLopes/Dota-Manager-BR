@@ -125,6 +125,13 @@ public sealed record EconomyConfig
     /// <summary>Clube aceita proposta com taxa ≥ este múltiplo do valor (≥ unhappy se o jogador está insatisfeito).</summary>
     public double TransferAcceptRatio { get; init; } = 1.1;
     public double TransferAcceptRatioUnhappy { get; init; } = 0.9;
+    /// <summary>Titular no clube dono: a taxa mínima sobe este tanto (1,1 vira 1,3).</summary>
+    public double StarterFeeBonus { get; init; } = 0.2;
+    /// <summary>Titular no clube atual quer este tanto a mais de salário para sair.</summary>
+    public double StarterLeavePremium { get; init; } = 0.1;
+    /// <summary>A cada 10 pontos de prestígio a menos que a referência, o jogador quer este tanto a mais (até o máximo).</summary>
+    public double PrestigePremiumPer10 { get; init; } = 0.05;
+    public double PrestigePremiumMax { get; init; } = 0.3;
     /// <summary>Rescindir custa esta fração dos salários restantes.</summary>
     public double ReleaseCostRatio { get; init; } = 0.5;
     public int RosterMin { get; init; } = 5;
@@ -292,6 +299,16 @@ public sealed record OfficeConfig
     public double IncomingOfferFeeMin { get; init; } = 1.0;
     public double IncomingOfferFeeMax { get; init; } = 1.35;
     public double IncomingOfferUnhappyFee { get; init; } = 0.9;
+    /// <summary>Jogador posto à venda: aceita interessados um pouco piores que o titular deles (ganho mínimo negativo).</summary>
+    public double SaleMinGain { get; init; } = -3;
+    public int SaleMaxOffers { get; init; } = 3;
+    /// <summary>Quem oferece o jogador recebe menos que numa proposta espontânea (fator sobre o valor de mercado).</summary>
+    public double SaleFeeMin { get; init; } = 0.75;
+    public double SaleFeeMax { get; init; } = 1.05;
+    /// <summary>Troca: o time da IA conta o jogador que recebe por esta fração do valor de mercado.</summary>
+    public double TradeValueFactor { get; init; } = 0.9;
+    /// <summary>Troca: o jogador recebido não pode ser muito pior que o melhor que o time já tem na posição.</summary>
+    public double TradeMinGain { get; init; } = -4;
     /// <summary>Recusar a saída de quem pediu transferência custa moral.</summary>
     public double RejectUnhappyMorale { get; init; } = -8;
 

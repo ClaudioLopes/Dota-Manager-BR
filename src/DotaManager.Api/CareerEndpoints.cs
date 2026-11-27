@@ -138,6 +138,20 @@ public static partial class CareerEndpoints
         c.MapPost("/offers/received/{offerId:int}/accept", (int careerId, int offerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career => g.ServiceFor(career).AcceptReceivedOffer(career, offerId)));
 
+        // Troca de jogadores com dinheiro na diferença.
+        c.MapGet("/trade/quote", (int careerId, int mine, int theirs, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career =>
+            {
+                var q = g.ServiceFor(career).TradeQuote(career, mine, theirs);
+                return new TradeQuoteDto(q.MinCash, q.TheirValue, q.MyValueForThem, q.Problem);
+            }));
+
+        c.MapPost("/trade", (int careerId, TradeRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).Trade(career, new TradeOffer(req.MyPlayerId, req.TheirPlayerId, req.Cash))));
+
+        c.MapPost("/sale/{playerId:int}", (int careerId, int playerId, bool list, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).ListForSale(career, playerId, list)));
+
         c.MapPost("/offers/received/{offerId:int}/reject", (int careerId, int offerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career => g.ServiceFor(career).RejectReceivedOffer(career, offerId)));
 

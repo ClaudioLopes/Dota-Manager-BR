@@ -116,6 +116,138 @@ public class ManagerOfficeTests(CareerFixture f)
         Assert.Equal(OfferStatus.Expirada, o.Status);
     }
 
+    [Fact]
+    public void PorAVenda_ForaDaJanelaEsperaENaJanelaChegamPropostas()
+    {
+        var c = f.NewCareer(4);
+        var human = c.HumanTeam;
+        var pid = human.Starters[1];
+        var p = c.Players[pid];
+
+        // Fora da janela: fica na lista, sem propostas.
+        c.Week = 5;
+        var r = IncomingOffers.ListForSale(Ctx, c, pid, true);
+        Assert.True(r.Accepted, r.Reason);
+        Assert.Contains(pid, c.ForSale);
+        Assert.Contains("semana 10", r.Reason);
+        Assert.Empty(c.ReceivedOffers);
+
+        // A janela abre: os interessados mandam até SaleMaxOffers propostas, abaixo do que uma proposta espontânea pagaria.
+        c.Week = 10;
+        IncomingOffers.Generate(Ctx, c, new SeededRandom(1));
+        var offers = IncomingOffers.Pending(c).Where(o => o.PlayerId == pid).ToList();
+        Assert.InRange(offers.Count, 1, Ctx.Config.Office.SaleMaxOffers);
+        Assert.Equal(offers.Count, offers.Select(o => o.FromTeamId).Distinct().Count());
+        var value = Economy.MarketValue(Ctx, p);
+        Assert.All(offers, o => Assert.InRange(o.Fee, value * Ctx.Config.Office.SaleFeeMin * 0.9 - 1000, value * Ctx.Config.Office.SaleFeeMax + 1000));
+        Assert.All(offers, o => Assert.False(c.Teams[o.FromTeamId].IsHuman));
+        Assert.Contains(c.Inbox, m => m.Title.Contains(p.Nick) && m.Title.Contains("proposta"));
+
+        // Pôr à venda de novo na mesma semana não gera outra rodada; vender tira da lista.
+        var count = c.ReceivedOffers.Count;
+        IncomingOffers.ListForSale(Ctx, c, pid, true);
+        Assert.Equal(count, c.ReceivedOffers.Count);
+        var sold = IncomingOffers.Accept(Ctx, c, offers[0].Id);
+        Assert.True(sold.Accepted, sold.Reason);
+        Assert.DoesNotContain(pid, c.ForSale);
+        Assert.Contains(pid, c.Teams[offers[0].FromTeamId].Roster);
+        Assert.All(offers.Skip(1), o => Assert.Equal(OfferStatus.Expirada, o.Status));
+    }
+
+    [Fact]
+    public void PorAVenda_SoJogadorDoElencoETirarDaLista()
+    {
+        var c = f.NewCareer(4);
+        var other = c.Teams.Values.First(t => !t.IsHuman).Roster[0];
+        Assert.False(IncomingOffers.ListForSale(Ctx, c, other, true).Accepted);
+        var pid = c.HumanTeam.Roster[0];
+        IncomingOffers.ListForSale(Ctx, c, pid, true);
+        Assert.True(IncomingOffers.ListForSale(Ctx, c, pid, false).Accepted);
+        Assert.Empty(c.ForSale);
+    }
+
+    /// <summary>Primeiro par (meu jogador, jogador da IA) que a IA aceitaria trocar, ou null.</summary>
+    private (int Mine, int Theirs, TradeQuote Q)? FindTrade(CareerState c)
+    {
+        foreach (var mine in c.HumanTeam.Roster)
+            foreach (var t in c.Teams.Values.Where(t => !t.IsHuman && t.Division == 1).OrderBy(t => t.Id))
+                foreach (var theirs in t.Roster)
+                {
+                    var q = Trades.Quote(Ctx, c, mine, theirs);
+                    if (q.Problem is null && t.Roster.Count > 5) return (mine, theirs, q);
+                }
+        return null;
+    }
+
+    [Fact]
+    public void Troca_PagandoADiferencaOsJogadoresTrocamDeTimeComOsContratos()
+    {
+        var c = f.NewCareer(6);
+        c.Week = 1;
+        var human = c.HumanTeam;
+        var found = FindTrade(c);
+        Assert.NotNull(found);
+        var (mine, theirs, q) = found.Value;
+        var owner = c.TeamOf(theirs)!;
+        var mySalary = c.Contracts[mine].WeeklySalary;
+        var theirSalary = c.Contracts[theirs].WeeklySalary;
+        Assert.True(Math.Abs(q.TheirValue - q.MyValueForThem - q.MinCash) <= 1000);
+
+        // Menos que o pedido: recusa, nada muda.
+        var low = Trades.Make(Ctx, c, new TradeOffer(mine, theirs, q.MinCash - 5000));
+        Assert.False(low.Accepted);
+        Assert.Contains(mine, human.Roster);
+
+        var cash = human.Cash;
+        var ownerCash = owner.Cash;
+        var r = Trades.Make(Ctx, c, new TradeOffer(mine, theirs, q.MinCash));
+        Assert.True(r.Accepted, r.Reason);
+        Assert.Contains(theirs, human.Roster);
+        Assert.Contains(mine, owner.Roster);
+        Assert.DoesNotContain(mine, human.Roster);
+        Assert.Equal(human.Id, c.Contracts[theirs].TeamId);
+        Assert.Equal(owner.Id, c.Contracts[mine].TeamId);
+        Assert.Equal(theirSalary, c.Contracts[theirs].WeeklySalary);
+        Assert.Equal(mySalary, c.Contracts[mine].WeeklySalary);
+        Assert.Equal(cash - q.MinCash, human.Cash, 1);
+        Assert.Equal(ownerCash + q.MinCash, owner.Cash, 1);
+        Assert.Contains(c.Inbox, m => m.Title.StartsWith("Troca:"));
+    }
+
+    [Fact]
+    public void Troca_ForaDaJanelaOuSemLugarNoOutroTimeNaoRola()
+    {
+        var c = f.NewCareer(6);
+        c.Week = 1;
+        var (mine, theirs, _) = FindTrade(c)!.Value;
+        c.Week = 5;
+        Assert.Equal("Fora da janela de transferências.", Trades.Quote(Ctx, c, mine, theirs).Problem);
+        Assert.False(Trades.Make(Ctx, c, new TradeOffer(mine, theirs, 10_000_000)).Accepted);
+
+        // Jogador muito pior que o titular deles na posição: dinheiro não resolve.
+        c.Week = 1;
+        var weak = c.HumanTeam.Roster.OrderBy(id => Ctx.Overall(c.Players[id], c.Players[id].Position)).First();
+        var strongTeam = c.Teams.Values.Where(t => !t.IsHuman && t.Division == 1).OrderByDescending(t => Economy.TeamStrength(Ctx, c, t)).First();
+        var pos = c.Players[weak].Position;
+        var target = strongTeam.Roster.First(id => c.Players[id].Position != pos);
+        var weakQ = Trades.Quote(Ctx, c, weak, target);
+        Assert.NotNull(weakQ.Problem);
+        Assert.Contains("não tem lugar", weakQ.Problem);
+
+        // O jogador que chega também decide: clube com muito menos prestígio, mantendo o salário dele, ele recusa
+        // (mercenário só olha o salário).
+        var owner = c.TeamOf(theirs)!;
+        var prestige = c.HumanTeam.Prestige;
+        c.HumanTeam.Prestige = owner.Prestige - 60;
+        var refused = Trades.Quote(Ctx, c, mine, theirs).Problem;
+        if (c.Players[theirs].Has(DotaManager.Domain.Players.Trait.Mercenario)) Assert.Null(refused);
+        else Assert.Contains("recusa a troca", refused);
+        c.HumanTeam.Prestige = prestige;
+
+        // Só jogador do próprio elenco por jogador de outro time.
+        Assert.NotNull(Trades.Quote(Ctx, c, theirs, mine).Problem);
+    }
+
     private ReceivedOffer PlantOffer(CareerState c, int playerId, double fee)
     {
         var buyer = c.Teams.Values.Where(t => !t.IsHuman && t.Roster.Count < 7).OrderByDescending(t => t.Cash).First();

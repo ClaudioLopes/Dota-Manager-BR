@@ -81,7 +81,7 @@
     </section>
 
     <section class="panel">
-        @if (selected is null) { <p class="muted">Escolha um jogador para ver os detalhes e fazer uma proposta.</p> }
+        @if (selected is null) { <p class="muted">Escolha um jogador para ver os detalhes, fazer uma proposta ou propor uma troca.</p> <Notice Result="result" /> }
         else
         {
             <PlayerCard P="selected" />
@@ -103,9 +103,37 @@
                     <label>Taxa de transferência (US$)<input type="number" step="1000" @bind="fee" /></label>
                 }
             </div>
-            <p class="muted small">O clube aceita a partir de 110% do valor de mercado (90% se o jogador estiver insatisfeito). Prometer titular e não cumprir por 3 semanas derruba a moral.</p>
+            <p class="muted small">O clube aceita a partir de 110% do valor de mercado (130% se ele é titular lá, 90% se está insatisfeito). O jogador pede mais para sair de um clube de mais prestígio que o seu ou para deixar de ser titular, e titular não aceita virar reserva. Prometer titular e não cumprir por 3 semanas derruba a moral.</p>
             <button class="primary" @onclick="MakeOffer">Enviar proposta</button>
             <Notice Result="result" />
+
+            @if (selected.Team is not null && selected.Team.Id != myTeam?.Team.Id && myTeam is not null)
+            {
+                <h2 style="margin-top:1.2rem">Troca</h2>
+                <p class="muted small">Troque um jogador seu por @selected.Nick e acerte a diferença em dinheiro. Os dois mantêm os contratos que têm hoje.</p>
+                <div class="grid g2" style="gap:.6rem">
+                    <label>Seu jogador
+                        <select @bind="tradeMine" @bind:after="QuoteTrade">
+                            <option value="0">escolha…</option>
+                            @foreach (var p in myTeam.Roster.OrderBy(p => p.Position))
+                            {
+                                <option value="@p.Id">pos @p.Position · @p.Nick (ov @Fmt.Num(p.Overall), @Fmt.Money(p.MarketValue))</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Diferença (US$; negativo = eles pagam)<input type="number" step="1000" @bind="tradeCash" /></label>
+                </div>
+                @if (quote is not null)
+                {
+                    <p class="small" style="margin:.5rem 0">
+                        @if (quote.Problem is not null) { <span class="bad">@quote.Problem</span> }
+                        else if (quote.MinCash > 0) { <span>@selected.Team.Name valoriza @selected.Nick em @Fmt.Money(quote.TheirValue) e o seu jogador em @Fmt.Money(quote.MyValueForThem): quer pelo menos <b>@Fmt.Money(quote.MinCash)</b> de você.</span> }
+                        else { <span>@selected.Team.Name valoriza @selected.Nick em @Fmt.Money(quote.TheirValue) e o seu jogador em @Fmt.Money(quote.MyValueForThem): topa trocar e paga até <b>@Fmt.Money(-quote.MinCash)</b> para você.</span> }
+                    </p>
+                }
+                <button class="primary" disabled="@(tradeMine == 0 || quote?.Problem is not null)" @onclick="ProposeTrade">Propor troca</button>
+                <Notice Result="tradeResult" />
+            }
         }
     </section>
 </div>
@@ -122,7 +150,35 @@
     private double salary, fee;
     private int seasons = 2;
     private string role = "Titular";
-    private CommandResultDto? result, answer;
+    private CommandResultDto? result, answer, tradeResult;
+    private TeamDto? myTeam;
+    private int tradeMine;
+    private double tradeCash;
+    private TradeQuoteDto? quote;
+
+    private async Task QuoteTrade()
+    {
+        quote = null;
+        tradeResult = null;
+        if (selected is null || tradeMine == 0) return;
+        quote = await Api.TradeQuote(Id, tradeMine, selected.Id);
+        if (quote is not null) tradeCash = quote.MinCash;
+    }
+
+    private async Task ProposeTrade()
+    {
+        if (selected is null || tradeMine == 0) return;
+        var theirId = selected.Id;
+        tradeResult = await Api.Trade(Id, new TradeRequest(tradeMine, theirId, tradeCash));
+        if (tradeResult.Ok)
+        {
+            result = tradeResult;
+            tradeMine = 0;
+            quote = null;
+            selected = null;
+            await Load();
+        }
+    }
     private List<ReceivedOfferDto> received = [];
 
     protected override async Task OnParametersSetAsync()
@@ -146,11 +202,18 @@
         if (result.Ok) selected = selected with { Watched = !selected.Watched };
     }
 
-    private async Task Load() => players = await Api.Players(Id, freeOnly, position == 0 ? null : position, search) ?? [];
+    private async Task Load()
+    {
+        players = await Api.Players(Id, freeOnly, position == 0 ? null : position, search) ?? [];
+        myTeam = await Api.Team(Id);
+    }
 
     private void Select(PlayerDto p)
     {
         selected = p;
+        tradeMine = 0;
+        quote = null;
+        tradeResult = null;
         salary = Math.Ceiling(p.SalaryDemand / 100) * 100;
         fee = p.Team is null ? 0 : Math.Ceiling(p.MarketValue * 1.1 / 1000) * 1000;
         result = null;

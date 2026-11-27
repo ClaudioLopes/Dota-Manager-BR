@@ -31,7 +31,7 @@
                         <td class="num">@Fmt.Num(p.Form, "+0.0;-0.0;0")</td>
                         <td>@foreach (var h in p.Heroes.Take(3)) { <img class="hero-ico" src="@h.IconUrl" title="@h.Name @h.Mastery" alt="" /> }</td>
                         <td class="num small">@(p.Contract is { } k ? Fmt.Money(k.WeeklySalary) : "")</td>
-                        <td class="small">@(p.UnavailableWeeks > 0 ? "fora" : "") @(p.CanRenew ? "fim do contrato" : "")</td>
+                        <td class="small">@(p.UnavailableWeeks > 0 ? "fora" : "") @(p.CanRenew ? "fim do contrato" : "") @if (p.ForSale) { <span class="pill">à venda</span> }</td>
                     </tr>
                 }
             </tbody>
@@ -84,6 +84,16 @@
                 </div>
                 <div class="row" style="margin-top:.6rem"><button class="primary" @onclick="Renew">Propor renovação</button></div>
             }
+            <h2 style="margin-top:1rem">Vender</h2>
+            <p class="muted small">
+                @if (selected.ForSale) { <span>@selected.Nick está à venda. </span> }
+                Nas semanas de janela, times com vaga e caixa fazem propostas (aparecem no <a href="@($"c/{Id}/mercado")">Mercado</a> e valem só aquela semana).
+                Valor de mercado: @Fmt.Money(selected.MarketValue). Quem oferece o jogador costuma receber um pouco menos que o valor.
+            </p>
+            <div class="row">
+                @if (selected.ForSale) { <button @onclick="@(() => Sale(false))">Tirar da venda</button> }
+                else { <button class="primary" @onclick="@(() => Sale(true))">Pôr à venda</button> }
+            </div>
             <div class="row" style="margin-top:1rem">
                 <button disabled="@(team.Roster.Count <= 5)" @onclick="Release">Rescindir contrato</button>
                 <span class="muted small">custa 50% dos salários restantes</span>
@@ -135,6 +145,15 @@
         if (!lineup.Contains(captain)) captain = lineup[4];
         result = await Api.Lineup(Id, new LineupRequest(lineup, captain));
         await Load();
+    }
+
+    private async Task Sale(bool list)
+    {
+        if (selected is null) return;
+        var playerId = selected.Id;
+        result = await Api.Sale(Id, playerId, list);
+        await Load();
+        selected = team?.Roster.FirstOrDefault(p => p.Id == playerId);
     }
 
     private async Task Release()

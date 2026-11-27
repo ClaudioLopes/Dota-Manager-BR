@@ -92,6 +92,12 @@ public sealed class CareerService(CareerContext ctx)
 
     public CommandResult AcceptReceivedOffer(CareerState c, int offerId) => From(IncomingOffers.Accept(ctx, c, offerId));
 
+    public TradeQuote TradeQuote(CareerState c, int myPlayerId, int theirPlayerId) => Trades.Quote(ctx, c, myPlayerId, theirPlayerId);
+
+    public CommandResult Trade(CareerState c, TradeOffer offer) => From(Trades.Make(ctx, c, offer));
+
+    public CommandResult ListForSale(CareerState c, int playerId, bool list) => From(IncomingOffers.ListForSale(ctx, c, playerId, list));
+
     public CommandResult RejectReceivedOffer(CareerState c, int offerId) => From(IncomingOffers.Reject(ctx, c, offerId));
 
     /// <summary>Coaches disponíveis nesta temporada (seção 8.4).</summary>

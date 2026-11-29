@@ -28,7 +28,13 @@ h3 { font-size: .95rem; color: var(--muted); text-transform: uppercase; letter-s
 /* ---------- Estrutura ---------- */
 .shell { min-height: 100vh; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; gap: 2rem; padding: 0 1.5rem; height: 56px; background: #090b0e; border-bottom: 2px solid var(--red-dim); position: sticky; top: 0; z-index: 10; }
-.brand { font-weight: 800; letter-spacing: .15em; color: var(--text); font-size: 1.05rem; }
+.brand { font-weight: 800; letter-spacing: .15em; color: var(--text); font-size: 1.05rem; display: inline-flex; align-items: center; gap: .55rem; }
+.brand:hover { text-decoration: none; }
+.brand img { flex-shrink: 0; }
+.hero { display: flex; align-items: center; gap: 1.2rem; margin: .5rem 0 1.5rem; }
+.hero-title { font-weight: 800; letter-spacing: .18em; font-size: 1.9rem; color: var(--text); }
+.hero-title span { color: var(--red); }
+.boot { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .brand span { color: var(--red); }
 .tabs { display: flex; gap: .25rem; overflow-x: auto; }
 .tabs a { color: var(--muted); padding: .45rem .8rem; border-radius: 4px; white-space: nowrap; }
@@ -170,6 +176,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; height: auto; padding: .5rem .75rem 0; gap: .25rem; }
   .brand { width: 100%; }
+  .hero img { width: 64px; height: 64px; }
+  .hero-title { font-size: 1.4rem; }
   .tabs { width: 100%; padding-bottom: .35rem; }
   .tabs a { padding: .4rem .6rem; }
   .content { padding: .75rem; }

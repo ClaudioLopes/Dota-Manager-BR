@@ -46,6 +46,27 @@ public sealed class CareerService(CareerContext ctx)
         }
     }
 
+    /// <summary>Partida ao vivo (com as chamadas feitas). Null se não há partida em andamento.</summary>
+    public DotaManager.Simulation.Match.MatchResult? LiveMatch(CareerState c) =>
+        c.LiveGame is { DraftDone: true } ? CareerEngine.LiveMatch(ctx, c) : null;
+
+    public CommandResult AdvanceLiveMatch(CareerState c, double toMinute) => Try(() =>
+    {
+        var (finished, message) = CareerEngine.AdvanceLiveMatch(ctx, c, toMinute);
+        return finished ? $"Partida concluída. {message}" : message;
+    });
+
+    public CommandResult CallStance(CareerState c, MatchStance stance, double minute) =>
+        Try(() => CareerEngine.CallStance(ctx, c, stance, minute));
+
+    public CommandResult FinishLiveMatch(CareerState c) => Try(() => $"Partida concluída. {CareerEngine.FinishLiveMatch(ctx, c)}");
+
+    private static CommandResult Try(Func<string> action)
+    {
+        try { return CommandResult.Success(action()); }
+        catch (InvalidOperationException ex) { return CommandResult.Fail(ex.Message); }
+    }
+
     /// <summary>Plano de treino: exatamente 10 slots (seção 5).</summary>
     public CommandResult SetTrainingPlan(CareerState c, TrainingPlan plan)
     {

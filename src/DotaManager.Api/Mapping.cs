@@ -36,7 +36,7 @@ public static class Mapping
             standings.IndexOf(t.Id) + 1, next is null ? null : Fixture(c, next), recent.Select(f => Fixture(c, f)).ToList(),
             c.Inbox.Count(m => !m.Read), c.Inbox.Select(Inbox).Reverse().Take(6).ToList(), c.MetaPatch,
             IncomingOffers.Pending(c).Count(), Sponsors.ChoicePending(ctx, c), Renewal.Expiring(c, t).Count(),
-            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null, t.Division);
+            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null, t.Division, c.LiveGame is { DraftDone: true });
     }
 
     public static PlayerDto Player(GameServices g, CareerState c, Player p)
@@ -99,6 +99,36 @@ public static class Mapping
             r.DraftScore, r.FirstPickSide, r.KeyFactor, r.Factors,
             r.Events.Select(e => new ReportEventDto(e.Clock, e.Kind, e.Side, e.Text, e.Minute, e.KillsR, e.KillsD, e.NetWorth)).ToList(),
             r.DraftLog.Select(x => new DraftLogDto(x.Side, x.IsPick, x.HeroId, g.HeroName(x.HeroId), g.HeroImage(x.HeroId), g.HeroIcon(x.HeroId), x.Slot)).ToList());
+    }
+
+    private static readonly StanceOptionDto[] StanceOptions =
+    [
+        new("Equilibrado", "Equilibrado", "Sem pedido especial: o time joga do jeito dele."),
+        new("Lutar", "Forçar lutas", "Mais lutas e caçadas, menos farm. Bom quando o time luta melhor ou está na frente no meio do jogo."),
+        new("Objetivos", "Objetivos", "Mais push, Roshan e tentativas de high ground (aceita cerco mais arriscado). Bom para fechar o jogo na frente."),
+        new("Farmar", "Farmar e esperar", "Menos lutas, mais farm seguro e high ground adiado. Bom atrás no ouro com heróis de late game."),
+    ];
+
+    public static LiveMatchDto LiveMatch(GameServices g, CareerState c, Simulation.Match.MatchResult match, int laningEnd, int maxCalls)
+    {
+        var live = c.LiveGame!;
+        var f = c.Fixtures.First(x => x.Id == live.FixtureId);
+        var meta = g.ContextFor(c).Meta;
+        int[][] lineups = [live.RadiantLineup, live.DireLineup];
+        IReadOnlyList<LivePickDto> Picks(int side) => Enumerable.Range(0, 5).Select(slot =>
+        {
+            var heroId = meta.HeroIds[match.Draft.Picks[side][slot]];
+            return new LivePickDto(c.Players[lineups[side][slot]].Nick, g.HeroName(heroId), g.HeroIcon(heroId));
+        }).ToList();
+        var events = match.Events.Where(e => e.Minute <= live.Revealed)
+            .Select(e => new ReportEventDto(e.Clock, e.Kind.ToString(), e.Side, e.Text, e.Minute, e.Score[0], e.Score[1], Math.Round(e.NetWorthDiff)))
+            .ToList();
+        var stance = CareerEngine.CurrentStance(c);
+        return new LiveMatchDto(
+            f.Id, live.GameNumber, SeriesPlayer.ReportId(f, live.GameNumber), f.Stage, Ref(c, live.RadiantTeamId), Ref(c, live.DireTeamId),
+            live.HumanSide, $"{Ref(c, f.TeamA).Name} {f.WinsA} x {f.WinsB} {Ref(c, f.TeamB).Name}", Math.Round(live.Revealed, 2), laningEnd,
+            events, [Picks(0), Picks(1)], stance.ToString(), maxCalls - live.Calls.Count,
+            live.Calls.Select(x => new TacticalCallDto(x.Minute, x.Stance.ToString(), CareerEngine.StanceName(x.Stance))).ToList(), StanceOptions);
     }
 
     public static LiveDraftDto LiveDraft(GameServices g, CareerState c, DraftEngine engine)

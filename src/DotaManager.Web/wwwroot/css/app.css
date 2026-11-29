@@ -172,6 +172,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 @keyframes fresh { from { background: #2a2414; } to { background: transparent; } }
 .timeline.live { max-height: 60vh; }
 
+/* Partida ao vivo: chamadas táticas. */
+.stance { display: grid; grid-template-columns: 9.5rem 1fr; gap: .6rem; align-items: center; padding: .35rem 0; border-bottom: 1px solid #1b2028; }
+.stance button { width: 100%; }
+@media (max-width: 640px) { .stance { grid-template-columns: 1fr; gap: .25rem; } }
+
 /* Celular: menu em duas linhas (marca em cima, abas roláveis na largura toda), menos respiro nas bordas. */
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; height: auto; padding: .5rem .75rem 0; gap: .25rem; }

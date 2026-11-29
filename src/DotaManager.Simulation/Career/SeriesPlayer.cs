@@ -66,16 +66,26 @@ public static class SeriesPlayer
             ToDraftTeam(s.Dire, s.DireTeam, week.Scouted.Contains(s.Dire.Id)), s.FirstPickSide);
 
     /// <summary>Simula o jogo com o draft pronto e registra tudo: placar da série, fadiga, domínio, forma, relatório.</summary>
-    public static MatchResult Finish(CareerContext ctx, CareerState c, GameSetup s, DraftResult draft, WeekState week, bool narrate)
+    /// <summary>Monta a partida (mesmo seed, mesmos times): a prévia ao vivo e o resultado final são o mesmo jogo.</summary>
+    public static MatchSetup MatchSetupFor(GameSetup s, DraftResult draft, bool narrate, IReadOnlyList<StanceOrder>? orders = null)
     {
         var f = s.Fixture;
         var decisive = (f.BestOf == 3 && s.GameNumber == 3) || (f.BestOf == 5 && s.GameNumber >= 4);
-        var radiant = s.RadiantTeam;
-        var dire = s.DireTeam;
-        var result = MatchEngine.Simulate(new MatchSetup
+        return new MatchSetup
         {
-            Radiant = radiant, Dire = dire, Draft = draft, Seed = s.Seed + 1, Decisive = decisive, Narrate = narrate,
-        }, ctx.Meta, ctx.Balance.Match);
+            Radiant = s.RadiantTeam, Dire = s.DireTeam, Draft = draft, Seed = s.Seed + 1, Decisive = decisive, Narrate = narrate,
+            Orders = orders ?? [],
+        };
+    }
+
+    public static MatchResult Finish(CareerContext ctx, CareerState c, GameSetup s, DraftResult draft, WeekState week, bool narrate,
+        IReadOnlyList<StanceOrder>? orders = null)
+    {
+        var f = s.Fixture;
+        var setup = MatchSetupFor(s, draft, narrate, orders);
+        var radiant = setup.Radiant;
+        var dire = setup.Dire;
+        var result = MatchEngine.Simulate(setup, ctx.Meta, ctx.Balance.Match);
 
         var winnerTeam = result.Winner == 0 ? s.Radiant.Id : s.Dire.Id;
         if (winnerTeam == f.TeamA) f.WinsA++; else f.WinsB++;

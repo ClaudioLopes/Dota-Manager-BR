@@ -25,7 +25,8 @@ public sealed record DashboardDto(
     double Prestige, double BoardConfidence, string Goal, bool Fired, bool TransferWindowOpen, bool LiveDraftPending,
     double Teamplay, double MetaFamiliarity, int? LeaguePosition, FixtureDto? NextFixture, IReadOnlyList<FixtureDto> RecentFixtures,
     int UnreadMessages, IReadOnlyList<InboxDto> LatestMessages, string MetaPatch,
-    int PendingOffers = 0, bool SponsorChoicePending = false, int ExpiringContracts = 0, string? Sponsor = null, int Division = 1);
+    int PendingOffers = 0, bool SponsorChoicePending = false, int ExpiringContracts = 0, string? Sponsor = null, int Division = 1,
+    bool LiveMatchPending = false);
 
 public sealed record HeroPoolDto(int HeroId, string Name, string IconUrl, string Tier, double Mastery, bool Signature);
 
@@ -68,6 +69,22 @@ public sealed record TiDto(
     IReadOnlyDictionary<int, int> Placements);
 
 public sealed record ReportEventDto(string Clock, string Kind, int Side, string Text, double Minute = 0, int KillsR = 0, int KillsD = 0, double NetWorth = 0);
+
+/// <summary>Partida ao vivo: só os eventos até o minuto revelado (o resto ainda pode mudar com as chamadas).</summary>
+public sealed record LiveMatchDto(
+    int FixtureId, int GameNumber, int ReportId, string Stage, TeamRefDto Radiant, TeamRefDto Dire, int HumanSide, string SeriesScore,
+    double Revealed, double CallsFromMinute, IReadOnlyList<ReportEventDto> Events, IReadOnlyList<LivePickDto>[] Picks,
+    string Stance, int CallsLeft, IReadOnlyList<TacticalCallDto> Calls, IReadOnlyList<StanceOptionDto> Stances);
+
+public sealed record LivePickDto(string Nick, string HeroName, string IconUrl);
+
+public sealed record TacticalCallDto(double Minute, string Stance, string Name);
+
+public sealed record StanceOptionDto(string Id, string Name, string Description);
+
+public sealed record LiveAdvanceRequest(double ToMinute);
+
+public sealed record StanceRequest(string Stance, double Minute);
 
 public sealed record DraftLogDto(int Side, bool IsPick, int HeroId, string HeroName, string ImgUrl, string IconUrl, int Slot);
 

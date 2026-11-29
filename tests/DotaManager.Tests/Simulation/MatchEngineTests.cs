@@ -9,13 +9,52 @@ namespace DotaManager.Tests.Simulation;
 [Collection("sim")]
 public class MatchEngineTests(SimFixture f)
 {
-    private MatchResult Play(int seed, bool narrate = true, double fatigueA = 0, double attrsA = 12)
+    private MatchResult Play(int seed, bool narrate = true, double fatigueA = 0, double attrsA = 12, IReadOnlyList<StanceOrder>? orders = null)
     {
         var a = f.Harness.SyntheticTeam("Vortex Gaming", attrsA, fatigueA);
         var b = f.Harness.SyntheticTeam("Aurora Five", 12);
         var draft = new DraftEngine(f.Meta, f.Balance.Draft, f.Order, SimHarness.ToDraftTeam(a), SimHarness.ToDraftTeam(b), 0)
             .RunToEnd(new SeededRandom(seed));
-        return MatchEngine.Simulate(new MatchSetup { Radiant = a, Dire = b, Draft = draft, Seed = seed, Narrate = narrate }, f.Meta, f.Balance.Match);
+        return MatchEngine.Simulate(new MatchSetup { Radiant = a, Dire = b, Draft = draft, Seed = seed, Narrate = narrate, Orders = orders ?? [] },
+            f.Meta, f.Balance.Match);
+    }
+
+    [Fact]
+    public void ChamadaTatica_NaoMudaOQueJaAconteceu()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var before = Play(seed);
+            var cut = Math.Min(20, before.DurationMin - 1);
+            var after = Play(seed, orders: [new StanceOrder(0, cut, DotaManager.Domain.Career.MatchStance.Lutar)]);
+            Assert.Equal(before.Events.Where(e => e.Minute <= cut).Select(e => e.Text), after.Events.Where(e => e.Minute <= cut).Select(e => e.Text));
+            // Sem chamada (ou chamada "equilibrado"), a partida é exatamente a mesma.
+            var neutral = Play(seed, orders: [new StanceOrder(0, cut, DotaManager.Domain.Career.MatchStance.Equilibrado)]);
+            Assert.Equal(before.Events.Select(e => e.Text), neutral.Events.Select(e => e.Text));
+        }
+    }
+
+    [Fact]
+    public void ChamadaTatica_MudaOTipoDeJogo()
+    {
+        // Os dois lados pedem a mesma postura desde o fim das rotas: lutar gera mais lutas por minuto que farmar.
+        double Rate(DotaManager.Domain.Career.MatchStance s, MatchEventKind kind)
+        {
+            double events = 0, minutes = 0;
+            for (var seed = 0; seed < 120; seed++)
+            {
+                var r = Play(seed, orders: [new StanceOrder(0, 12, s), new StanceOrder(1, 12, s)]);
+                events += r.Events.Count(e => e.Minute > 12 && e.Kind == kind);
+                minutes += Math.Max(1, r.DurationMin - 12);
+            }
+            return events / minutes;
+        }
+        var fight = Rate(DotaManager.Domain.Career.MatchStance.Lutar, MatchEventKind.Teamfight);
+        var farm = Rate(DotaManager.Domain.Career.MatchStance.Farmar, MatchEventKind.Teamfight);
+        var push = Rate(DotaManager.Domain.Career.MatchStance.Objetivos, MatchEventKind.Push);
+        var neutral = Rate(DotaManager.Domain.Career.MatchStance.Equilibrado, MatchEventKind.Push);
+        Assert.True(fight > farm * 1.5, $"lutas/min: lutar {fight:0.000}, farmar {farm:0.000}");
+        Assert.True(push > neutral * 1.2, $"push/min: objetivos {push:0.000}, equilibrado {neutral:0.000}");
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using DotaManager.Domain.Career;
 using DotaManager.Domain.Draft;
 using DotaManager.Domain.Players;
 using DotaManager.Simulation.Draft;
+using DotaManager.Simulation.Match;
 using DotaManager.Simulation.Random;
 using CareerState = DotaManager.Domain.Career.Career;
 
@@ -39,7 +40,10 @@ public static class CareerEngine
         var season = c.Season;
         var weekNumber = c.Week;
         var phase = Competition.WeekPhase(ctx, c.Week);
-        if (c.LiveGame is not null) throw new InvalidOperationException("Há um draft ao vivo em andamento: termine o draft primeiro.");
+        if (c.LiveGame is not null)
+            throw new InvalidOperationException(c.LiveGame.DraftDone
+                ? "Há uma partida ao vivo em andamento: termine a partida primeiro."
+                : "Há um draft ao vivo em andamento: termine o draft primeiro.");
 
         var week = c.PendingWeek ?? BeginWeek(ctx, c, options);
         c.PendingWeek = week;
@@ -161,7 +165,7 @@ public static class CareerEngine
 
     /// <summary>
     /// O manager escolhe um ban ou pick (heroId; slot = posição 0–4 para pick). O capitão adversário responde até
-    /// ser a vez do manager de novo. Quando o draft acaba, o jogo é simulado na hora.
+    /// ser a vez do manager de novo. Quando o draft acaba, começa a partida ao vivo (minuto 0).
     /// </summary>
     public static (bool GameFinished, string Message) ApplyLiveAction(CareerContext ctx, CareerState c, int heroId, int slot)
     {
@@ -176,14 +180,85 @@ public static class CareerEngine
         live.Actions.Add(new LiveDraftAction(action.HeroIndex, action.Slot, true));
         AutoStepOpponent(c, engine);
         if (!engine.IsComplete) return (false, "OK");
+        live.DraftDone = true;
+        live.Revealed = 0;
+        return (true, "A partida começou.");
+    }
 
+    // ---------- Partida ao vivo: chamadas táticas ----------
+
+    private static IReadOnlyList<StanceOrder> Orders(LiveGame live) =>
+        live.Calls.Select(x => new StanceOrder(live.HumanSide, x.Minute, x.Stance)).ToList();
+
+    private static LiveGame LiveMatchOrThrow(CareerState c) =>
+        c.LiveGame is { DraftDone: true } live ? live : throw new InvalidOperationException("Nenhuma partida ao vivo em andamento.");
+
+    /// <summary>A partida inteira com as chamadas feitas até agora (só os minutos já revelados podem ser mostrados).</summary>
+    public static MatchResult LiveMatch(CareerContext ctx, CareerState c)
+    {
+        var live = LiveMatchOrThrow(c);
+        var s = SeriesPlayer.FromLive(c, live);
+        var draft = LiveDraft(ctx, c).Result();
+        return MatchEngine.Simulate(SeriesPlayer.MatchSetupFor(s, draft, narrate: true, Orders(live)), ctx.Meta, ctx.Balance.Match);
+    }
+
+    public static MatchStance CurrentStance(CareerState c) => c.LiveGame?.Calls.LastOrDefault()?.Stance ?? MatchStance.Equilibrado;
+
+    /// <summary>Revela a partida até o minuto pedido. No fim, registra o resultado e devolve a mensagem final.</summary>
+    public static (bool Finished, string Message) AdvanceLiveMatch(CareerContext ctx, CareerState c, double toMinute)
+    {
+        var live = LiveMatchOrThrow(c);
+        var match = LiveMatch(ctx, c);
+        live.Revealed = Math.Max(live.Revealed, Math.Min(toMinute, match.DurationMin));
+        return live.Revealed >= match.DurationMin ? (true, FinishLiveMatch(ctx, c)) : (false, "OK");
+    }
+
+    /// <summary>
+    /// Chamada tática no minuto em que o manager está assistindo: vale para o que acontece depois dele.
+    /// O que já foi mostrado não muda, porque a partida é refeita com o mesmo seed.
+    /// </summary>
+    public static string CallStance(CareerContext ctx, CareerState c, MatchStance stance, double minute)
+    {
+        var live = LiveMatchOrThrow(c);
+        var cfg = ctx.Balance.Match;
+        if (live.Calls.Count >= cfg.Stances.MaxCalls) throw new InvalidOperationException($"Você já usou as {cfg.Stances.MaxCalls} chamadas deste jogo.");
+        if (minute < cfg.LaningEndMinute) throw new InvalidOperationException($"As chamadas valem depois da fase de rotas (minuto {cfg.LaningEndMinute:0}).");
+        if (minute > live.Revealed + 0.01) throw new InvalidOperationException("Esse minuto ainda não aconteceu.");
+        if (live.Calls.Count > 0 && minute < live.Calls[^1].Minute) throw new InvalidOperationException("Já houve uma chamada depois desse minuto.");
+        if (CurrentStance(c) == stance) throw new InvalidOperationException("O time já está jogando assim.");
+        var match = LiveMatch(ctx, c);
+        if (minute >= match.DurationMin) throw new InvalidOperationException("A partida já acabou.");
+
+        live.Calls.Add(new TacticalCall(Math.Round(minute, 2), stance));
+        // O que vem depois do minuto da chamada é refeito: nada além dele estava decidido.
+        live.Revealed = minute;
+        if (c.Players.TryGetValue(c.HumanTeam.CaptainId, out var captain))
+        {
+            var loss = cfg.Stances.CaptainMoralePerCall * (captain.Has(Trait.Teimoso) ? 2 : 1);
+            captain.Morale = Math.Clamp(captain.Morale + loss, 0, 100);
+        }
+        return $"Chamada: {StanceName(stance)}. Restam {cfg.Stances.MaxCalls - live.Calls.Count}.";
+    }
+
+    public static string StanceName(MatchStance s) => s switch
+    {
+        MatchStance.Lutar => "forçar lutas",
+        MatchStance.Objetivos => "jogar por objetivos",
+        MatchStance.Farmar => "farmar e esperar o late game",
+        _ => "jogo equilibrado",
+    };
+
+    /// <summary>Fecha a partida ao vivo: registra o resultado (com as chamadas), moral, e a série segue.</summary>
+    public static string FinishLiveMatch(CareerContext ctx, CareerState c)
+    {
+        var live = LiveMatchOrThrow(c);
         var week = c.PendingWeek!;
         var s = SeriesPlayer.FromLive(c, live);
-        var result = SeriesPlayer.Finish(ctx, c, s, engine.Result(), week, narrate: true);
+        var result = SeriesPlayer.Finish(ctx, c, s, LiveDraft(ctx, c).Result(), week, narrate: true, Orders(live));
         LiveDraftMorale(ctx, c, result.Winner == live.HumanSide);
         c.LiveGame = null;
         if (s.Fixture.Played) AfterSeries(ctx, c, s.Fixture, week);
-        return (true, result.Winner == live.HumanSide ? "Vitória!" : "Derrota.");
+        return result.Winner == live.HumanSide ? "Vitória!" : "Derrota.";
     }
 
     /// <summary>Interferir ao vivo custa moral do capitão (seção 6.2); 3 derrotas seguidas e ele pede autonomia.</summary>

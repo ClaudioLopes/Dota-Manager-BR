@@ -149,6 +149,40 @@ public sealed record MatchBalance
 
     // --- Fator decisivo (7.7) ---
     public FactorWeights FactorWeights { get; init; } = new();
+
+    // --- Chamadas táticas do manager durante a partida ao vivo ---
+    public StanceBalance Stances { get; init; } = new();
+}
+
+/// <summary>
+/// Postura tática pedida pelo manager: muda só a frequência dos eventos que o próprio time busca (não a força),
+/// então cada postura é boa numa situação e ruim em outra.
+/// </summary>
+public sealed record StanceBalance
+{
+    /// <summary>Chamadas por jogo.</summary>
+    public int MaxCalls { get; init; } = 3;
+    /// <summary>Lutar: mais lutas e caçadas, menos push e farm.</summary>
+    public double FightTeamfight { get; init; } = 1.8;
+    public double FightPickOff { get; init; } = 1.3;
+    public double FightPush { get; init; } = 0.8;
+    public double FightFarm { get; init; } = 0.4;
+    /// <summary>Objetivos: mais push, Roshan e high ground (aceita cerco com chance um pouco menor), menos caçadas.</summary>
+    public double ObjectivePush { get; init; } = 2.0;
+    public double ObjectiveRoshan { get; init; } = 2.0;
+    public double ObjectiveSiege { get; init; } = 1.5;
+    public double ObjectiveSiegeMinChanceDelta { get; init; } = -0.08;
+    public double ObjectiveTeamfight { get; init; } = 0.8;
+    public double ObjectivePickOff { get; init; } = 0.7;
+    /// <summary>Farmar: farm seguro mesmo sem estar atrás, menos lutas e high ground adiado.</summary>
+    public double FarmFarm { get; init; } = 2.5;
+    public double FarmTeamfight { get; init; } = 0.5;
+    public double FarmPickOff { get; init; } = 0.6;
+    public double FarmPush { get; init; } = 0.7;
+    public double FarmRoshan { get; init; } = 0.8;
+    public double FarmSiege { get; init; } = 0.5;
+    /// <summary>Moral do capitão por chamada (Teimoso perde o dobro).</summary>
+    public double CaptainMoralePerCall { get; init; } = -1;
 }
 
 public sealed record EventBaseWeights

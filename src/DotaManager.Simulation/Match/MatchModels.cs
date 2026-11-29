@@ -1,3 +1,4 @@
+using DotaManager.Domain.Career;
 using DotaManager.Domain.Calibration;
 using DotaManager.Domain.Players;
 using DotaManager.Simulation.Draft;
@@ -31,7 +32,12 @@ public sealed record MatchSetup
     public bool Decisive { get; init; }
     /// <summary>Sem narração a simulação é mais rápida; o resultado é o mesmo.</summary>
     public bool Narrate { get; init; } = true;
+    /// <summary>Chamadas táticas (partida ao vivo). Cada uma vale para eventos depois do minuto dela.</summary>
+    public IReadOnlyList<StanceOrder> Orders { get; init; } = [];
 }
+
+/// <summary>Postura tática de um lado a partir de um minuto (estritamente depois dele).</summary>
+public sealed record StanceOrder(int Side, double FromMinute, MatchStance Stance);
 
 public enum MatchEventKind
 {

@@ -96,6 +96,26 @@
       "pickOff": 0.5,
       "push": 0.5,
       "roshan": 0.8
+    },
+    "stances": {
+      "maxCalls": 3,
+      "fightTeamfight": 1.8,
+      "fightPickOff": 1.3,
+      "fightPush": 0.8,
+      "fightFarm": 0.4,
+      "objectivePush": 2.0,
+      "objectiveRoshan": 2.0,
+      "objectiveSiege": 1.5,
+      "objectiveSiegeMinChanceDelta": -0.08,
+      "objectiveTeamfight": 0.8,
+      "objectivePickOff": 0.7,
+      "farmFarm": 2.5,
+      "farmTeamfight": 0.5,
+      "farmPickOff": 0.6,
+      "farmPush": 0.7,
+      "farmRoshan": 0.8,
+      "farmSiege": 0.5,
+      "captainMoralePerCall": -1
     }
   },
   "draft": {

@@ -260,6 +260,59 @@ public class CareerTests(CareerFixture f)
     }
 
     [Fact]
+    public void PartidaAoVivo_ChamadasTaticasERegistroNoFim()
+    {
+        var c = f.NewCareer(12);
+        var s = new CareerService(Ctx);
+        Assert.True(s.SetDraftInstructions(c, DraftInterference.AoVivo, [], DraftStyle.Nenhum).Ok);
+        for (var i = 0; i < 8 && c.LiveGame is null; i++) s.AdvanceWeek(c);
+        Assert.NotNull(c.LiveGame);
+
+        // Draft: segue a 1ª sugestão da IA (bans: o herói disponível mais forte).
+        while (!c.LiveGame!.DraftDone)
+        {
+            var engine = s.LiveDraft(c)!;
+            var (hero, slot) = engine.CurrentStep.IsPick
+                ? (Ctx.Meta.HeroIds[engine.Suggest(c.LiveGame.HumanSide)[0].HeroIndex], engine.Suggest(c.LiveGame.HumanSide)[0].Slot)
+                : (Ctx.Meta.HeroIds[Enumerable.Range(0, Ctx.Meta.Count).Where(engine.IsAvailable).OrderByDescending(h => Ctx.Meta.Power[h]).First()], -1);
+            Assert.True(s.LiveDraftAction(c, hero, slot).Ok);
+        }
+        Assert.Throws<InvalidOperationException>(() => s.AdvanceWeek(c));
+
+        var fixture = c.Fixtures.First(x => x.Id == c.LiveGame.FixtureId);
+        var game = c.LiveGame.GameNumber;
+        var wins = fixture.WinsA + fixture.WinsB;
+        var before = s.LiveMatch(c)!;
+        Assert.False(s.CallStance(c, MatchStance.Lutar, 5).Ok); // fase de rotas
+        Assert.True(s.AdvanceLiveMatch(c, 15).Ok);
+        Assert.False(s.CallStance(c, MatchStance.Lutar, 18).Ok); // ainda não aconteceu
+        var captain = c.Players[c.HumanTeam.CaptainId];
+        var morale = captain.Morale;
+        var call = s.CallStance(c, MatchStance.Lutar, 14);
+        Assert.True(call.Ok, call.Message);
+        Assert.True(captain.Morale < morale || morale == 0);
+        Assert.Equal(14, c.LiveGame.Revealed);
+        var after = s.LiveMatch(c)!;
+        Assert.Equal(before.Events.Where(e => e.Minute <= 14).Select(e => e.Text), after.Events.Where(e => e.Minute <= 14).Select(e => e.Text));
+        Assert.False(s.CallStance(c, MatchStance.Lutar, 14).Ok); // já está assim
+        Assert.False(s.CallStance(c, MatchStance.Farmar, 10).Ok); // antes da última chamada
+        Assert.True(s.CallStance(c, MatchStance.Farmar, 14).Ok);
+        Assert.True(s.CallStance(c, MatchStance.Objetivos, 14).Ok);
+        Assert.False(s.CallStance(c, MatchStance.Equilibrado, 14).Ok); // só 3 por jogo
+
+        // Revelar até o fim registra o jogo com as chamadas: o relatório é a mesma partida mostrada ao vivo.
+        var final = s.LiveMatch(c)!;
+        var done = s.AdvanceLiveMatch(c, 999);
+        Assert.True(done.Ok);
+        Assert.StartsWith("Partida concluída", done.Message);
+        Assert.Null(c.LiveGame);
+        Assert.Equal(wins + 1, fixture.WinsA + fixture.WinsB);
+        var report = c.MatchReports.Single(r => r.Id == SeriesPlayer.ReportId(fixture, game));
+        Assert.Equal(final.Events.Select(e => e.Text), report.Events.Select(e => e.Text));
+        Assert.Equal(final.DurationMin, report.DurationMin);
+    }
+
+    [Fact]
     public void Comandos_ValidamTreinoEscalacaoEDraft()
     {
         var c = f.NewCareer();

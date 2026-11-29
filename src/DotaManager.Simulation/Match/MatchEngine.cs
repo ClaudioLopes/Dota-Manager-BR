@@ -1,4 +1,5 @@
-﻿using DotaManager.Domain.Players;
+﻿using DotaManager.Domain.Career;
+using DotaManager.Domain.Players;
 using DotaManager.Simulation.Config;
 using DotaManager.Simulation.Meta;
 using DotaManager.Simulation.Random;
@@ -265,7 +266,9 @@ public static class MatchEngine
             var w = _cfg.Events;
             var options = new List<(double Weight, Action Act)>();
 
-            var tf = w.Teamfight * (_teams[0].Style.Teamfight + _teams[1].Style.Teamfight) / 2 * (phase == 2 ? 1.3 : 1);
+            StanceMult[] st = [Stance(0), Stance(1)];
+            var tf = w.Teamfight * (_teams[0].Style.Teamfight + _teams[1].Style.Teamfight) / 2 * (phase == 2 ? 1.3 : 1)
+                     * (st[0].Teamfight + st[1].Teamfight) / 2;
             options.Add((tf, () => Teamfight(phase)));
 
             for (var s = 0; s < 2; s++)
@@ -273,19 +276,21 @@ public static class MatchEngine
                 var side = s;
                 var style = _teams[s].Style;
                 var ahead = s == leader;
-                options.Add((w.PickOff * style.PickOff, () => PickOff(side, phase, smoke: false)));
-                options.Add((w.SmokeGank * style.PickOff * (phase == 1 ? 1.2 : 0.8), () => PickOff(side, phase, smoke: true)));
+                var m = st[s];
+                options.Add((w.PickOff * style.PickOff * m.PickOff, () => PickOff(side, phase, smoke: false)));
+                options.Add((w.SmokeGank * style.PickOff * (phase == 1 ? 1.2 : 0.8) * m.PickOff, () => PickOff(side, phase, smoke: true)));
 
                 if (HasTowerToHit(side))
-                    options.Add((w.Push * style.Push * (ahead ? 1 + lead / 5000 : 0.5), () => Push(side, phase)));
+                    options.Add((w.Push * style.Push * (ahead ? 1 + lead / 5000 : 0.5) * m.Push, () => Push(side, phase)));
 
                 if (_roshanAlive && _t >= _cfg.RoshanFirstMinute)
-                    options.Add((w.Roshan * style.Roshan * (ahead ? 1.5 : 0.7), () => Roshan(side, phase)));
+                    options.Add((w.Roshan * style.Roshan * (ahead ? 1.5 : 0.7) * m.Roshan, () => Roshan(side, phase)));
 
-                if (!ahead && lead > 2000)
+                // Farm seguro: quem está atrás no ouro, ou quem o manager mandou farmar (Farmar) mesmo sem estar atrás.
+                if ((!ahead && lead > 2000) || m.Farm > 1)
                 {
                     var late = LateCurve(side);
-                    options.Add((w.SafeFarm * style.Farm * late * _cfg.SafeFarmWeight, () => SafeFarm(side, late)));
+                    options.Add((w.SafeFarm * style.Farm * late * _cfg.SafeFarmWeight * m.Farm, () => SafeFarm(side, late)));
                 }
 
                 if (HighGroundOpen(side))
@@ -294,12 +299,12 @@ public static class MatchEngine
                     var reckless = _teams[side].Captain.Attributes[Attribute.DecisionMaking] < _cfg.ThrowDecisionThreshold;
                     // Jogo muito longo: os dois times aceitam high ground com chance menor (megas, buybacks gastos).
                     // Antes do minuto mínimo, só com vantagem clara: high ground cedo é raro no cenário pro.
-                    var minChance = _t >= _cfg.LateSiegeMinute ? _cfg.LateHighGroundMinChance
+                    var minChance = (_t >= _cfg.LateSiegeMinute ? _cfg.LateHighGroundMinChance
                         : _t < _cfg.EarlySiegeMinute ? _cfg.EarlyHighGroundMinChance
-                        : _cfg.HighGroundMinChance;
+                        : _cfg.HighGroundMinChance) + m.SiegeMinChanceDelta;
                     if (chance >= minChance || reckless)
                     {
-                        var weight = w.Siege * (_aegisSide == side ? 2 : 1) * (phase == 2 ? 1.5 : 1) * (chance < minChance ? 0.5 : 1);
+                        var weight = w.Siege * (_aegisSide == side ? 2 : 1) * (phase == 2 ? 1.5 : 1) * (chance < minChance ? 0.5 : 1) * m.Siege;
                         var isThrow = chance < minChance;
                         options.Add((weight, () => Siege(side, 0, isThrow)));
                     }
@@ -314,6 +319,29 @@ public static class MatchEngine
                 if (u <= 0) { act(); return; }
             }
             options[^1].Act();
+        }
+
+        private readonly record struct StanceMult(double Teamfight, double PickOff, double Push, double Roshan, double Farm,
+            double Siege, double SiegeMinChanceDelta)
+        {
+            public static readonly StanceMult Neutral = new(1, 1, 1, 1, 1, 1, 0);
+        }
+
+        /// <summary>Postura do lado agora: a última chamada feita antes deste minuto (sem chamada, equilibrado).</summary>
+        private StanceMult Stance(int side)
+        {
+            if (_setup.Orders.Count == 0) return StanceMult.Neutral;
+            var stance = MatchStance.Equilibrado;
+            foreach (var o in _setup.Orders)
+                if (o.Side == side && o.FromMinute < _t) stance = o.Stance;
+            var c = _cfg.Stances;
+            return stance switch
+            {
+                MatchStance.Lutar => new(c.FightTeamfight, c.FightPickOff, c.FightPush, 1, c.FightFarm, 1, 0),
+                MatchStance.Objetivos => new(c.ObjectiveTeamfight, c.ObjectivePickOff, c.ObjectivePush, c.ObjectiveRoshan, 1, c.ObjectiveSiege, c.ObjectiveSiegeMinChanceDelta),
+                MatchStance.Farmar => new(c.FarmTeamfight, c.FarmPickOff, c.FarmPush, c.FarmRoshan, c.FarmFarm, c.FarmSiege, 0),
+                _ => StanceMult.Neutral,
+            };
         }
 
         private double LateCurve(int side)

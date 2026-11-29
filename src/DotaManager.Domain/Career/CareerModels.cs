@@ -173,8 +173,17 @@ public sealed record LiveDraftAction(int HeroIndex, int Slot, bool ByHuman);
 /// <summary>
 /// Jogo do time humano parado no draft ao vivo (seção 6.5). A semana fica pausada até o draft terminar.
 /// </summary>
+/// <summary>Postura tática pedida durante a partida ao vivo. Novos valores sempre no fim.</summary>
+public enum MatchStance { Equilibrado, Lutar, Objetivos, Farmar }
+
+public sealed record TacticalCall(double Minute, MatchStance Stance);
+
 public sealed class LiveGame
 {
+    /// <summary>Draft terminado: a partida está em andamento, revelada até <see cref="Revealed"/> minutos.</summary>
+    public bool DraftDone { get; set; }
+    public double Revealed { get; set; }
+    public List<TacticalCall> Calls { get; set; } = [];
     public int FixtureId { get; set; }
     public int GameNumber { get; set; }
     public int RadiantTeamId { get; set; }

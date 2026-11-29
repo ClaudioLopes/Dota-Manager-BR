@@ -106,6 +106,22 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
                     Assert.True(a.Ok, a.Message);
                     if (a.Message.StartsWith("Draft concluído")) { liveGames++; break; }
                 }
+                // Partida ao vivo: revela aos poucos, faz uma chamada tática no 1º jogo e vai até o fim.
+                var live = await Get<LiveMatchDto>($"{root}/match/live");
+                Assert.Equal(0, live.Revealed);
+                Assert.Equal(3, live.CallsLeft);
+                Assert.True((await Send(HttpMethod.Post, $"{root}/match/live/advance", new LiveAdvanceRequest(16))).Ok);
+                live = await Get<LiveMatchDto>($"{root}/match/live");
+                Assert.All(live.Events, e => Assert.True(e.Minute <= live.Revealed));
+                if (liveGames == 1 && live.Revealed >= 15)
+                {
+                    var call = await Send(HttpMethod.Post, $"{root}/match/live/stance", new StanceRequest("Lutar", 15));
+                    Assert.True(call.Ok, call.Message);
+                    Assert.Equal("Lutar", (await Get<LiveMatchDto>($"{root}/match/live")).Stance);
+                }
+                var end = await Send(HttpMethod.Post, $"{root}/match/live/finish", new { });
+                Assert.True(end.Ok, end.Message);
+                Assert.StartsWith("Partida concluída", end.Message);
                 continue; // a mesma semana continua
             }
             Assert.True(r.Completed);

@@ -14,7 +14,6 @@
         {
             <p style="font-size:1.1rem">@finished.Message</p>
             <div class="row">
-                @if (lastReport is { } rid) { <a class="btn primary big" href="@($"c/{Id}/assistir/{rid}?continuar=1")">▶ Assistir à partida</a> }
                 <button disabled="@busy" @onclick="Continue">@(busy ? "Continuando…" : "Pular e continuar a semana ▸")</button>
             </div>
         }
@@ -124,7 +123,6 @@
     private bool loading = true, busy;
     private string? error;
     private CommandResultDto? finished;
-    private int? lastReport;
 
     private bool MyTurn => d is not null && !d.IsComplete && !revealing && d.CurrentSide == d.HumanSide;
 
@@ -138,6 +136,7 @@
         var prev = d;
         var next = await Api.Draft(Id);
         if (next is null) { d = null; return; }
+        if (next.IsComplete) { Nav.NavigateTo($"c/{Id}/ao-vivo"); return; }
         var o = 1 - next.HumanSide;
         var bans = next.Bans[o].Where(b => prev is null || !prev.Bans[o].Contains(b)).ToList();
         var picks = next.Picks[o].Where(p => p.HeroId > 0 && (prev is null || prev.Picks[o][p.Slot].HeroId == 0)).Select(p => p.Slot).ToList();
@@ -180,16 +179,14 @@
         if (d is null || selectedHero is null) return;
         busy = true;
         var fixtureId = d.FixtureId;
-        var game = d.GameNumber;
         var r = await Api.DraftAction(Id, fixtureId, new DraftActionRequest(selectedHero.HeroId, d.CurrentAction == "pick" ? slot : -1));
         busy = false;
         selectedHero = null;
         if (!r.Ok) { error = r.Message; return; }
         if (r.Message.StartsWith("Draft concluído"))
         {
-            finished = r;
-            lastReport = fixtureId * 10 + game;
-            d = null;
+            // Draft fechado: a partida ao vivo começa (com chamadas táticas).
+            Nav.NavigateTo($"c/{Id}/ao-vivo");
             return;
         }
         await LoadAndReveal();

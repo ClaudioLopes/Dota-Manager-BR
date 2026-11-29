@@ -48,6 +48,15 @@ public sealed class Api(HttpClient http)
         return (null, err?.Message ?? r.ReasonPhrase);
     }
 
+    public async Task<LiveMatchDto?> LiveMatch(int id)
+    {
+        var r = await http.GetAsync($"api/careers/{id}/match/live");
+        return r.IsSuccessStatusCode ? await r.Content.ReadFromJsonAsync<LiveMatchDto>() : null;
+    }
+
+    public Task<CommandResultDto> LiveAdvance(int id, double toMinute) => Send(HttpMethod.Post, $"api/careers/{id}/match/live/advance", new LiveAdvanceRequest(toMinute));
+    public Task<CommandResultDto> LiveStance(int id, string stance, double minute) => Send(HttpMethod.Post, $"api/careers/{id}/match/live/stance", new StanceRequest(stance, minute));
+    public Task<CommandResultDto> LiveFinish(int id) => Send(HttpMethod.Post, $"api/careers/{id}/match/live/finish", new { });
     public Task<CommandResultDto> DraftAction(int id, int fixtureId, DraftActionRequest req) => Send(HttpMethod.Post, $"api/careers/{id}/draft/{fixtureId}/action", req);
     public Task<CommandResultDto> Training(int id, TrainingRequest req) => Send(HttpMethod.Put, $"api/careers/{id}/training", req);
     public Task<CommandResultDto> Lineup(int id, LineupRequest req) => Send(HttpMethod.Put, $"api/careers/{id}/lineup", req);

@@ -16,6 +16,10 @@
     {
         <div class="msg err">Você foi demitido: a confiança da diretoria chegou a zero.</div>
     }
+    else if (d.LiveMatchPending)
+    {
+        <button class="primary big" @onclick="@(() => Nav.NavigateTo($"c/{Id}/ao-vivo"))">Ir para a partida ao vivo</button>
+    }
     else if (d.LiveDraftPending)
     {
         <button class="primary big" @onclick="@(() => Nav.NavigateTo($"c/{Id}/draft"))">Ir para o draft ao vivo</button>

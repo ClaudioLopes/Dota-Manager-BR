@@ -293,6 +293,34 @@ public static partial class CareerEndpoints
                 return CommandResult.Success();
             }));
 
+        // Partida ao vivo (depois do draft ao vivo): revela aos poucos e aceita chamadas táticas.
+        c.MapGet("/match/live", async (int careerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+        {
+            if (Owner(http) is not { } owner) return MissingOwner;
+            try
+            {
+                var dto = await s.UseAsync(careerId, owner, career =>
+                {
+                    if (g.ServiceFor(career).LiveMatch(career) is not { } match) return null;
+                    var cfg = g.ContextFor(career).Balance.Match;
+                    return Mapping.LiveMatch(g, career, match, (int)cfg.LaningEndMinute, cfg.Stances.MaxCalls);
+                }, save: false, ct);
+                return dto is null ? Results.NotFound(new CommandResultDto(false, "Nenhuma partida ao vivo em andamento.")) : Results.Ok(dto);
+            }
+            catch (KeyNotFoundException ex) { return Results.NotFound(new CommandResultDto(false, ex.Message)); }
+        });
+
+        c.MapPost("/match/live/advance", (int careerId, LiveAdvanceRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).AdvanceLiveMatch(career, req.ToMinute)));
+
+        c.MapPost("/match/live/stance", (int careerId, StanceRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => Enum.TryParse<MatchStance>(req.Stance, true, out var stance) && Enum.IsDefined(stance)
+                ? g.ServiceFor(career).CallStance(career, stance, req.Minute)
+                : CommandResult.Fail("Postura inválida.")));
+
+        c.MapPost("/match/live/finish", (int careerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).FinishLiveMatch(career)));
+
         c.MapPost("/inbox/read", (int careerId, HttpContext http, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career =>
             {

@@ -85,6 +85,7 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
         Assert.True((await Send(HttpMethod.Put, $"{root}/draft-instructions", new DraftInstructionsRequest("AoVivo", [], "Nenhum"))).Ok);
 
         var liveGames = 0;
+        var watchedOnly = 0;
         var weeks = 0;
         while (true)
         {
@@ -92,8 +93,11 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
             Assert.NotNull(r);
             if (r.AwaitingDraft)
             {
+                // Com draft "Ao vivo" o manager faz o draft; senão os capitães já fizeram e só a partida está ao vivo.
+                var conducting = !(await _http.GetAsync($"{root}/match/live")).IsSuccessStatusCode;
+                if (!conducting) watchedOnly++;
                 // O manager faz o draft: segue a 1ª sugestão da IA nos picks e bane o herói disponível mais forte.
-                while (true)
+                while (conducting)
                 {
                     var d = await Get<LiveDraftDto>($"{root}/draft");
                     Assert.Equal(d.HumanSide, d.CurrentSide);
@@ -128,6 +132,14 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
             weeks++;
             if (weeks == 4)
                 Assert.True((await Send(HttpMethod.Put, $"{root}/draft-instructions", new DraftInstructionsRequest("Diretrizes", [], "Luta"))).Ok);
+            // Desligar o "ver ao vivo": o resto da temporada corre sem parar.
+            if (weeks == 9)
+            {
+                Assert.True(watchedOnly >= 1, "nenhum jogo só com a partida ao vivo");
+                Assert.True((await Get<DashboardDto>($"{root}/dashboard")).WatchLive);
+                Assert.True((await Send(HttpMethod.Put, $"{root}/watch-live", new WatchLiveRequest(false))).Ok);
+                Assert.False((await Get<DashboardDto>($"{root}/dashboard")).WatchLive);
+            }
             if (weeks == 6)
             {
                 // O job de sync grava um patch novo no meio da temporada: a carreira não pode mudar de meta agora.
@@ -174,6 +186,11 @@ public class FullSeasonApiTests : IClassFixture<ApiFactory>
         // Tabela e TI da temporada que passou já foram para o histórico; a nova tabela começa zerada.
         var standings = await Get<List<StandingDto>>($"{root}/standings");
         Assert.Equal(8, standings.Count);
+        // Ranking do circuito: 1ª divisão de todas as regiões, em ordem de pontos.
+        var circuit = await Get<List<CircuitRowDto>>($"{root}/circuit");
+        Assert.Equal(48, circuit.Count);
+        Assert.True(circuit.Zip(circuit.Skip(1)).All(p => p.First.Points >= p.Second.Points));
+        Assert.Equal(Enumerable.Range(1, 48), circuit.Select(x => x.Rank));
         var inbox = await Get<List<InboxDto>>($"{root}/inbox");
         Assert.Contains(inbox, m => m.Title.Contains("vence o The International"));
         Assert.Contains(inbox, m => m.Kind == "Patch" && m.Title.StartsWith("Patch 7.43"));

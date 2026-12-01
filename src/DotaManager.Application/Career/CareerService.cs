@@ -50,6 +50,14 @@ public sealed class CareerService(CareerContext ctx)
     public DotaManager.Simulation.Match.MatchResult? LiveMatch(CareerState c) =>
         c.LiveGame is { DraftDone: true } ? CareerEngine.LiveMatch(ctx, c) : null;
 
+    public CommandResult SetWatchLive(CareerState c, bool enabled)
+    {
+        c.WatchLive = enabled;
+        return CommandResult.Success(enabled
+            ? "A semana vai parar nos seus jogos para você acompanhar ao vivo."
+            : "Seus jogos serão simulados direto, sem parar (o draft ao vivo continua se a interferência for \"Ao vivo\").");
+    }
+
     public CommandResult AdvanceLiveMatch(CareerState c, double toMinute) => Try(() =>
     {
         var (finished, message) = CareerEngine.AdvanceLiveMatch(ctx, c, toMinute);

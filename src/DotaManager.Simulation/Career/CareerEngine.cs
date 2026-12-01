@@ -117,7 +117,9 @@ public static class CareerEngine
             foreach (var f in pending)
             {
                 var human = f.TeamA == c.HumanTeamId || f.TeamB == c.HumanTeamId;
-                if (human && options.AllowLiveDraft && !options.Autopilot && c.HumanTeam.Guidelines.Level == DraftInterference.AoVivo)
+                // Jogo do humano pausa a semana: draft ao vivo ("Ao vivo") ou só a partida ao vivo (WatchLive).
+                if (human && options.AllowLiveDraft && !options.Autopilot
+                    && (c.HumanTeam.Guidelines.Level == DraftInterference.AoVivo || c.WatchLive))
                 {
                     StartLiveGame(ctx, c, f, week);
                     return false;
@@ -140,7 +142,20 @@ public static class CareerEngine
             RadiantLineup = s.RadiantLineup.Select(p => p.Id).ToArray(), DireLineup = s.DireLineup.Select(p => p.Id).ToArray(),
         };
         var engine = LiveDraft(ctx, c);
-        AutoStepOpponent(c, engine);
+        if (c.HumanTeam.Guidelines.Level == DraftInterference.AoVivo)
+        {
+            c.LiveGame.HumanDrafted = true;
+            AutoStepOpponent(c, engine);
+            return;
+        }
+        // Sem draft ao vivo: os dois capitães fazem o draft (o do humano com as diretrizes) e a partida começa ao vivo.
+        var live = c.LiveGame;
+        while (!engine.IsComplete)
+        {
+            var action = engine.AiAct(new SeededRandom(live.Seed + engine.StepIndex * 7_919));
+            live.Actions.Add(new LiveDraftAction(action.HeroIndex, action.Slot, false));
+        }
+        live.DraftDone = true;
     }
 
     /// <summary>Reconstrói o draft ao vivo repetindo as ações já feitas.</summary>
@@ -255,7 +270,7 @@ public static class CareerEngine
         var week = c.PendingWeek!;
         var s = SeriesPlayer.FromLive(c, live);
         var result = SeriesPlayer.Finish(ctx, c, s, LiveDraft(ctx, c).Result(), week, narrate: true, Orders(live));
-        LiveDraftMorale(ctx, c, result.Winner == live.HumanSide);
+        if (live.HumanDrafted) LiveDraftMorale(ctx, c, result.Winner == live.HumanSide);
         c.LiveGame = null;
         if (s.Fixture.Played) AfterSeries(ctx, c, s.Fixture, week);
         return result.Winner == live.HumanSide ? "Vitória!" : "Derrota.";

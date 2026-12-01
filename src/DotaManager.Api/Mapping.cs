@@ -36,7 +36,7 @@ public static class Mapping
             standings.IndexOf(t.Id) + 1, next is null ? null : Fixture(c, next), recent.Select(f => Fixture(c, f)).ToList(),
             c.Inbox.Count(m => !m.Read), c.Inbox.Select(Inbox).Reverse().Take(6).ToList(), c.MetaPatch,
             IncomingOffers.Pending(c).Count(), Sponsors.ChoicePending(ctx, c), Renewal.Expiring(c, t).Count(),
-            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null, t.Division, c.LiveGame is { DraftDone: true });
+            c.Sponsor?.Season == c.Season ? c.Sponsor.Name : null, t.Division, c.LiveGame is { DraftDone: true }, c.WatchLive);
     }
 
     public static PlayerDto Player(GameServices g, CareerState c, Player p)

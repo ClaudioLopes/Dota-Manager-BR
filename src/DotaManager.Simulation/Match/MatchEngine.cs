@@ -71,6 +71,7 @@ public static class MatchEngine
         private readonly List<MatchEvent> _events = [];
         private readonly int[] _lanesLost = new int[2];
         private readonly int[] _teamKills = new int[2];
+        private readonly List<(double T, int Side)> _killLog = [];
 
         private double _t;
         private double _nwDiff; // Radiant âˆ’ Dire
@@ -686,6 +687,7 @@ public static class MatchEngine
             _kills[killer]++;
             _deaths[victim]++;
             _teamKills[side]++;
+            _killLog.Add((t, side));
             AddGold(t, side, _cfg.KillGoldBase + _cfg.KillGoldPerMinute * t, [killer]);
             if (_narrator is null) return;
             if (_inLaning)
@@ -819,12 +821,32 @@ public static class MatchEngine
             return a;
         }
 
+        /// <summary>
+        /// Placar e ouro de cada evento contados pelo minuto dele: as kills da fase de rotas são narradas todas no fim
+        /// da fase, então o retrato do momento da narração já teria o total.
+        /// </summary>
+        private List<MatchEvent> WithScoreByTime(IEnumerable<MatchEvent> events)
+        {
+            var kills = _killLog.OrderBy(k => k.T).ToList();
+            var gold = _goldTimeline.OrderBy(g => g.T).ToList();
+            int ki = 0, gi = 0, r = 0, d = 0;
+            double nw = 0;
+            var result = new List<MatchEvent>();
+            foreach (var e in events)
+            {
+                for (; ki < kills.Count && kills[ki].T <= e.Minute; ki++) { if (kills[ki].Side == 0) r++; else d++; }
+                for (; gi < gold.Count && gold[gi].T <= e.Minute; gi++) nw += gold[gi].Delta;
+                result.Add(e with { Score = [r, d], NetWorthDiff = nw });
+            }
+            return result;
+        }
+
         private void Narrate(double t, MatchEventKind kind, int side, Dictionary<string, string> vars)
         {
             if (_narrator is null) return;
             vars["time"] = _teams[side].Name;
             vars["enemy"] = _teams[1 - side].Name;
-            _events.Add(new MatchEvent(t, kind, side, _narrator.Line(kind, vars)) { Score = [_teamKills[0], _teamKills[1]], NetWorthDiff = _nwDiff });
+            _events.Add(new MatchEvent(t, kind, side, _narrator.Line(kind, vars)));
         }
 
         private MatchResult BuildResult()
@@ -844,7 +866,7 @@ public static class MatchEngine
                 Gold20 = gold20,
                 FirstRoshanMin = _firstRoshan,
                 FinalNetWorthDiff = _nwDiff,
-                Events = _events.OrderBy(e => e.Minute).ToList(),
+                Events = WithScoreByTime(_events.OrderBy(e => e.Minute)),
                 Players = Enumerable.Range(0, 10).Select(i => new PlayerLine(i / 5, i % 5, _players[i].Nick, _hero[i], _kills[i], _deaths[i],
                     Math.Round(_cfg.PassiveGpm[i % 5] * _t + _earned[i]))).ToList(),
                 Factors = report,

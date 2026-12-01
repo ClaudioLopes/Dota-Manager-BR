@@ -182,6 +182,8 @@ public sealed class LiveGame
 {
     /// <summary>Draft terminado: a partida está em andamento, revelada até <see cref="Revealed"/> minutos.</summary>
     public bool DraftDone { get; set; }
+    /// <summary>O manager conduziu o draft (interferência "Ao vivo"): custa moral do capitão no fim do jogo.</summary>
+    public bool HumanDrafted { get; set; }
     public double Revealed { get; set; }
     public List<TacticalCall> Calls { get; set; } = [];
     public int FixtureId { get; set; }

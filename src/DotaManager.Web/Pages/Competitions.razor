@@ -1,0 +1,131 @@
+@page "/c/{Id:int}/competicoes"
+@inject Api Api
+
+<PageTitle>Competições · Dota Manager</PageTitle>
+
+<div class="row" style="margin-bottom:1rem">
+    <h1>Competições</h1>
+    <div class="spacer"></div>
+    <nav class="seg">
+        <button class="@(tab == Tab.Ligas ? "primary" : "")" @onclick="@(() => tab = Tab.Ligas)">Ligas</button>
+        <button class="@(tab == Tab.Playoffs ? "primary" : "")" @onclick="@(() => tab = Tab.Playoffs)">Playoffs e qualificatório</button>
+        <button class="@(tab == Tab.Circuito ? "primary" : "")" @onclick="@(() => tab = Tab.Circuito)">Circuito</button>
+        <a class="btn" href="@($"c/{Id}/ti")">The International</a>
+    </nav>
+</div>
+
+@if (loading) { <p class="muted">Carregando…</p> return; }
+
+@if (tab == Tab.Ligas)
+{
+    <div class="grid g2">
+        @foreach (var r in OrderedRegions)
+        {
+            var region = r;
+            <section class="panel flush">
+                <h2>@region.Name @(region.Code == humanRegion ? "· sua região" : "")</h2>
+                @StandingsTable(leagues.GetValueOrDefault(region.Code) ?? [], true)
+                @if (second.Count > 0 && region.Code == humanRegion)
+                {
+                    <h3 style="padding:.6rem 1.1rem 0">Segunda divisão</h3>
+                    @StandingsTable(second, false)
+                }
+            </section>
+        }
+    </div>
+    <p class="muted small">Top 4 de cada liga vão aos playoffs regionais (semifinal BO3, final BO5). O último da liga da sua região troca de lugar com o campeão da segunda divisão; nas outras regiões, dá lugar a um time novo.</p>
+}
+else if (tab == Tab.Playoffs)
+{
+    <div class="grid g2">
+        @foreach (var r in OrderedRegions)
+        {
+            var region = r;
+            var series = brackets.GetValueOrDefault(region.Code) ?? [];
+            <section class="panel flush">
+                <h2>@region.Name</h2>
+                @if (series.Count == 0) { <p class="muted small" style="padding:0 1.1rem 1rem">Ainda não começou (playoffs depois da liga, qualificatório depois dos playoffs).</p> }
+                else
+                {
+                    <table><tbody>
+                        @foreach (var f in series) { <FixtureLine F="f" CareerId="Id" HumanTeamId="humanId" /> }
+                    </tbody></table>
+                }
+            </section>
+        }
+    </div>
+    <p class="muted small">O campeão de cada playoff regional vai direto ao TI. Os 4 melhores da liga ainda sem vaga disputam o qualificatório (dupla eliminação, BO3): o vencedor também vai.</p>
+}
+else
+{
+    <section class="panel flush">
+        <h2>Ranking do circuito</h2>
+        <table>
+            <thead><tr><th>#</th><th>Time</th><th>Região</th><th class="num">Pontos</th><th>TI</th></tr></thead>
+            <tbody>
+                @foreach (var row in circuit)
+                {
+                    <tr class="@(row.Team.Id == humanId ? "me" : "")">
+                        <td>@row.Rank</td><td><b>@row.Team.Name</b> <span class="muted small">@row.Team.Tag</span></td>
+                        <td class="small">@RegionName(row.Team.Region)</td><td class="num">@Fmt.Num(row.Points, "0")</td>
+                        <td class="small @(row.Qualified ? "gold" : "muted")">@row.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <p class="muted small" style="padding:0 1.1rem 1rem">Vitória em série vale pontos de circuito (o dobro nos playoffs). Fora os 6 campeões regionais, os 4 times com mais pontos ganham convite para o TI; as últimas 6 vagas saem dos qualificatórios.</p>
+    </section>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private enum Tab { Ligas, Playoffs, Circuito }
+    private Tab tab = Tab.Ligas;
+    private bool loading = true;
+    private List<RegionDto> regions = [];
+    private readonly Dictionary<string, List<StandingDto>> leagues = [];
+    private readonly Dictionary<string, List<FixtureDto>> brackets = [];
+    private List<StandingDto> second = [];
+    private List<CircuitRowDto> circuit = [];
+    private string humanRegion = "";
+    private int humanId;
+
+    /// <summary>A região do manager primeiro.</summary>
+    private IEnumerable<RegionDto> OrderedRegions => regions.OrderBy(r => r.Code == humanRegion ? 0 : 1);
+
+    private string RegionName(string code) => regions.FirstOrDefault(r => r.Code == code)?.Name ?? code;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        regions = await Api.Regions() ?? [];
+        var dash = await Api.Dashboard(Id);
+        humanId = dash!.Team.Id;
+        humanRegion = dash.Team.Region;
+        var loads = regions.Select(async r =>
+        {
+            leagues[r.Code] = await Api.Standings(Id, r.Code) ?? [];
+            var all = await Api.Fixtures(Id, mine: false, r.Code) ?? [];
+            brackets[r.Code] = all.Where(f => f.Tournament is "Playoff" or "Qualificatorio").ToList();
+        }).ToList();
+        await Task.WhenAll(loads);
+        second = await Api.Standings(Id, humanRegion, 2) ?? [];
+        circuit = await Api.Circuit(Id) ?? [];
+        loading = false;
+    }
+
+    private RenderFragment StandingsTable(List<StandingDto> rows, bool league) => __builder =>
+    {
+        <table>
+            <thead><tr><th>#</th><th>Time</th><th class="num">V</th><th class="num">D</th><th class="num">Jogos</th></tr></thead>
+            <tbody>
+                @foreach (var s in rows)
+                {
+                    <tr class="@(s.Team.Id == humanId ? "me" : "") @(league && s.Rank <= 4 ? "zone-up" : "") @(league && s.Rank == rows.Count ? "zone-down" : "")">
+                        <td>@s.Rank</td><td><b>@s.Team.Name</b> <span class="muted small">@s.Team.Tag</span></td>
+                        <td class="num">@s.SeriesWins</td><td class="num">@s.SeriesLosses</td><td class="num muted">@s.GameWins–@s.GameLosses</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    };
+}

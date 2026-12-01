@@ -177,6 +177,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 .stance button { width: 100%; }
 @media (max-width: 640px) { .stance { grid-template-columns: 1fr; gap: .25rem; } }
 
+/* Competições: abas e zonas da tabela. */
+.seg { display: flex; flex-wrap: wrap; gap: .35rem; }
+tr.zone-up td:first-child { box-shadow: inset 3px 0 0 var(--good); }
+tr.zone-down td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+
 /* Celular: menu em duas linhas (marca em cima, abas roláveis na largura toda), menos respiro nas bordas. */
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; height: auto; padding: .5rem .75rem 0; gap: .25rem; }

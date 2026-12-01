@@ -26,7 +26,7 @@ public sealed record DashboardDto(
     double Teamplay, double MetaFamiliarity, int? LeaguePosition, FixtureDto? NextFixture, IReadOnlyList<FixtureDto> RecentFixtures,
     int UnreadMessages, IReadOnlyList<InboxDto> LatestMessages, string MetaPatch,
     int PendingOffers = 0, bool SponsorChoicePending = false, int ExpiringContracts = 0, string? Sponsor = null, int Division = 1,
-    bool LiveMatchPending = false);
+    bool LiveMatchPending = false, bool WatchLive = true);
 
 public sealed record HeroPoolDto(int HeroId, string Name, string IconUrl, string Tier, double Mastery, bool Signature);
 
@@ -81,6 +81,11 @@ public sealed record LivePickDto(string Nick, string HeroName, string IconUrl);
 public sealed record TacticalCallDto(double Minute, string Stance, string Name);
 
 public sealed record StanceOptionDto(string Id, string Name, string Description);
+
+/// <summary>Ranking de pontos de circuito (1ª divisão de todas as regiões) e a situação de cada time quanto ao TI.</summary>
+public sealed record CircuitRowDto(int Rank, TeamRefDto Team, double Points, bool Qualified, string Status);
+
+public sealed record WatchLiveRequest(bool Enabled);
 
 public sealed record LiveAdvanceRequest(double ToMinute);
 

@@ -272,6 +272,25 @@ public static partial class CareerEndpoints
                 .Select((r, i) => new StandingDto(i + 1, Mapping.Ref(career, r.TeamId), r.SeriesWins, r.SeriesLosses, r.GameWins, r.GameLosses,
                     career.CircuitPoints.GetValueOrDefault(r.TeamId))).ToList()));
 
+        c.MapGet("/circuit", (int careerId, HttpContext http, ICareerStore s, CancellationToken ct) =>
+            Read(http, s, careerId, ct, career =>
+            {
+                var season = career.Fixtures.Where(f => f.Season == career.Season).ToList();
+                bool RegionalChampion(int id) => season.Any(f => f.Stage == "PO-F" && f.Played && f.Winner == id);
+                bool QualifierWinner(int id) => season.Any(f => f.Stage == "Q-GF" && f.Played && f.Winner == id);
+                bool InQualifier(int id) => season.Any(f => f.Tournament == TournamentType.Qualificatorio && (f.TeamA == id || f.TeamB == id));
+                string Status(int id) =>
+                    !career.TiTeams.Contains(id) ? (InQualifier(id) ? "no qualificatório" : "")
+                    : RegionalChampion(id) ? "TI: campeão regional"
+                    : QualifierWinner(id) ? "TI: qualificatório"
+                    : "TI: convite por pontos";
+                return career.Teams.Values.Where(t => t.Division == 1)
+                    .OrderByDescending(t => career.CircuitPoints.GetValueOrDefault(t.Id)).ThenBy(t => t.Id)
+                    .Select((t, i) => new CircuitRowDto(i + 1, Mapping.Ref(career, t.Id), career.CircuitPoints.GetValueOrDefault(t.Id),
+                        career.TiTeams.Contains(t.Id), Status(t.Id)))
+                    .ToList();
+            }));
+
         c.MapGet("/ti", (int careerId, HttpContext http, ICareerStore s, CancellationToken ct) =>
             Read(http, s, careerId, ct, career => new TiDto(
                 career.Season,
@@ -309,6 +328,9 @@ public static partial class CareerEndpoints
             }
             catch (KeyNotFoundException ex) { return Results.NotFound(new CommandResultDto(false, ex.Message)); }
         });
+
+        c.MapPut("/watch-live", (int careerId, WatchLiveRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).SetWatchLive(career, req.Enabled)));
 
         c.MapPost("/match/live/advance", (int careerId, LiveAdvanceRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career => g.ServiceFor(career).AdvanceLiveMatch(career, req.ToMinute)));

@@ -20,6 +20,24 @@ public class MatchEngineTests(SimFixture f)
     }
 
     [Fact]
+    public void PlacarDosEventos_CresceComOTempoEFechaNoFinal()
+    {
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var r = Play(seed);
+            for (var i = 1; i < r.Events.Count; i++)
+            {
+                Assert.True(r.Events[i].Score[0] >= r.Events[i - 1].Score[0]);
+                Assert.True(r.Events[i].Score[1] >= r.Events[i - 1].Score[1]);
+            }
+            // O first blood é a primeira kill: o placar dele soma 1.
+            var fb = r.Events.First(e => e.Kind == MatchEventKind.FirstBlood);
+            Assert.Equal(1, fb.Score[0] + fb.Score[1]);
+            Assert.Equal(r.Kills, r.Events[^1].Score);
+        }
+    }
+
+    [Fact]
     public void ChamadaTatica_NaoMudaOQueJaAconteceu()
     {
         for (var seed = 0; seed < 20; seed++)

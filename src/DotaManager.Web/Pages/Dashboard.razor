@@ -26,7 +26,12 @@
     }
     else
     {
-        <button class="primary big" disabled="@busy" @onclick="Advance">@(busy ? "Resolvendo a semana…" : "Avançar semana ▸")</button>
+        <div style="text-align:right">
+            <button class="primary big" disabled="@busy" @onclick="Advance">@(busy ? "Resolvendo a semana…" : "Avançar semana ▸")</button>
+            <label class="small muted" style="display:flex;flex-direction:row;align-items:center;gap:.35rem;justify-content:flex-end;margin-top:.35rem">
+                <input type="checkbox" style="width:auto" checked="@d.WatchLive" @onchange="ToggleWatchLive" /> Parar nos meus jogos para ver ao vivo
+            </label>
+        </div>
     }
 </div>
 
@@ -129,6 +134,13 @@
     private string? error;
 
     protected override async Task OnParametersSetAsync() => d = await Api.Dashboard(Id);
+
+    private async Task ToggleWatchLive(ChangeEventArgs e)
+    {
+        var r = await Api.WatchLive(Id, e.Value is true);
+        if (!r.Ok) error = r.Message;
+        d = await Api.Dashboard(Id);
+    }
 
     private async Task Advance()
     {

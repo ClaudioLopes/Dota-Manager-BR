@@ -65,6 +65,8 @@ public sealed class Career
     public HashSet<int> ScoutWatch { get; set; } = [];
     /// <summary>Jogadores do time humano postos à venda: nas semanas de janela, times interessados fazem propostas.</summary>
     public HashSet<int> ForSale { get; set; } = [];
+    /// <summary>Acompanhar os jogos do time humano ao vivo (a semana pausa em cada um). Desligado, a semana corre direto.</summary>
+    public bool WatchLive { get; set; } = true;
     /// <summary>Histórico de forma: desempenho dos últimos jogos de cada jogador.</summary>
     public Dictionary<int, List<double>> RecentPerformance { get; set; } = [];
     /// <summary>Semanas que o scout do time humano observou cada jogador (seção 5.5).</summary>

@@ -313,6 +313,35 @@ public class CareerTests(CareerFixture f)
     }
 
     [Fact]
+    public void VerAoVivo_SemDraftAoVivoAPartidaPausaJaComODraftFeito()
+    {
+        var c = f.NewCareer(13);
+        var s = new CareerService(Ctx);
+        Assert.True(c.WatchLive);
+        Assert.True(s.SetDraftInstructions(c, DraftInterference.Diretrizes, [], DraftStyle.Nenhum).Ok);
+        for (var i = 0; i < 8 && c.LiveGame is null; i++) s.AdvanceWeek(c);
+        Assert.NotNull(c.LiveGame);
+        Assert.True(c.LiveGame!.DraftDone);
+        Assert.False(c.LiveGame.HumanDrafted);
+        Assert.Equal(Ctx.DraftOrder.Count, c.LiveGame.Actions.Count);
+        Assert.Throws<InvalidOperationException>(() => s.AdvanceWeek(c));
+
+        // Sem conduzir o draft, o fim do jogo não cobra moral do capitão.
+        var captain = c.Players[c.HumanTeam.CaptainId];
+        var morale = captain.Morale;
+        Assert.True(s.FinishLiveMatch(c).Ok);
+        Assert.Null(c.LiveGame);
+        Assert.Equal(morale, captain.Morale);
+
+        // Desligado: a semana inteira corre sem parar.
+        Assert.True(s.SetWatchLive(c, false).Ok);
+        while (c.LiveGame is not null || !s.AdvanceWeek(c).Completed) if (c.LiveGame is not null) s.FinishLiveMatch(c);
+        var report = s.AdvanceWeek(c);
+        Assert.True(report.Completed);
+        Assert.Null(c.LiveGame);
+    }
+
+    [Fact]
     public void Comandos_ValidamTreinoEscalacaoEDraft()
     {
         var c = f.NewCareer();

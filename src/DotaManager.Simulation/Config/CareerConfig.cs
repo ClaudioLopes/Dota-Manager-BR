@@ -212,6 +212,10 @@ public sealed record WellbeingConfig
 public sealed record BoardConfig
 {
     public double StartConfidence { get; init; } = 60;
+    /// <summary>Demitido: quantas propostas de emprego, folga de prestígio acima do time antigo e confiança no time novo.</summary>
+    public int JobOffers { get; init; } = 3;
+    public double JobOfferPrestigeSlack { get; init; } = 5;
+    public double RehireConfidence { get; init; } = 50;
     public double GoalMet { get; init; } = 15;
     public double GoalExceeded { get; init; } = 25;
     public double GoalMissed { get; init; } = -20;

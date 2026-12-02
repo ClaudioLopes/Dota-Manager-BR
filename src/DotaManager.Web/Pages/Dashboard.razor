@@ -14,7 +14,7 @@
     <div class="spacer"></div>
     @if (d.Fired)
     {
-        <div class="msg err">Você foi demitido: a confiança da diretoria chegou a zero.</div>
+        <div class="msg err">Você foi demitido: a confiança da diretoria chegou a zero. Escolha uma proposta abaixo para continuar.</div>
     }
     else if (d.LiveMatchPending)
     {
@@ -36,6 +36,27 @@
 </div>
 
 @if (error is not null) { <div class="msg err">@error</div> }
+@if (d.Fired)
+{
+    <section class="panel" style="margin-bottom:1rem">
+        <h2>Propostas de emprego</h2>
+        <p class="muted small">A diretoria te demitiu, mas outros times da região querem você. Escolha um para continuar a carreira (o time antigo volta para a IA).</p>
+        @if (jobs.Count == 0) { <p class="muted">Nenhuma proposta no momento.</p> }
+        <div class="grid g3">
+            @foreach (var j in jobs)
+            {
+                var job = j;
+                <div class="panel">
+                    <h3>@job.Team.Name <span class="muted small">[@job.Team.Tag]</span></h3>
+                    <div class="small">@(job.Division == 2 ? "Segunda divisão" : "Liga regional") · @(job.LeaguePosition)º</div>
+                    <div class="small muted">Prestígio @Fmt.Num(job.Prestige, "0") · força @Fmt.Num(job.Strength) · caixa @Fmt.Money(job.Cash)</div>
+                    <div class="small" style="margin:.4rem 0">Meta: @job.Goal</div>
+                    <button class="primary" disabled="@busy" @onclick="@(() => AcceptJob(job))">Aceitar</button>
+                </div>
+            }
+        </div>
+    </section>
+}
 @if (d.SponsorChoicePending)
 {
     <div class="msg">Escolha o patrocinador da temporada até a semana 2 (senão fica o contrato fixo). <a href="@($"c/{Id}/clube")">Ver propostas →</a></div>
@@ -133,7 +154,23 @@
     private bool busy;
     private string? error;
 
-    protected override async Task OnParametersSetAsync() => d = await Api.Dashboard(Id);
+    protected override async Task OnParametersSetAsync()
+    {
+        d = await Api.Dashboard(Id);
+        jobs = d is { Fired: true } ? await Api.Jobs(Id) ?? [] : [];
+    }
+
+    private List<JobOfferDto> jobs = [];
+
+    private async Task AcceptJob(JobOfferDto job)
+    {
+        busy = true;
+        var r = await Api.AcceptJob(Id, job.Team.Id);
+        busy = false;
+        if (!r.Ok) { error = r.Message; return; }
+        jobs = [];
+        d = await Api.Dashboard(Id);
+    }
 
     private async Task ToggleWatchLive(ChangeEventArgs e)
     {

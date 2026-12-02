@@ -329,6 +329,24 @@ public static partial class CareerEndpoints
             catch (KeyNotFoundException ex) { return Results.NotFound(new CommandResultDto(false, ex.Message)); }
         });
 
+        // Manager demitido: propostas de outros times da região.
+        c.MapGet("/jobs", (int careerId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command2(http, s, careerId, ct, career =>
+            {
+                var ctx = g.ContextFor(career);
+                return g.ServiceFor(career).JobOffers(career).Select(id =>
+                {
+                    var t = career.Teams[id];
+                    var table = Competition.Standings(career, t.Region, t.Division).Select(r => r.TeamId).ToList();
+                    var goal = t.Division == SecondDivision.Division ? SeasonGoal.SubirDeDivisao : Board.GoalFor(t.Prestige);
+                    return new JobOfferDto(Mapping.Ref(career, id), t.Division, Math.Round(t.Prestige, 1), Math.Round(t.Cash), t.WeeklySponsor,
+                        table.IndexOf(id) + 1, Board.Describe(goal), Math.Round(Economy.TeamStrength(ctx, career, t), 1));
+                }).ToList();
+            }));
+
+        c.MapPost("/jobs/{teamId:int}/accept", (int careerId, int teamId, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
+            Command(http, s, careerId, ct, career => g.ServiceFor(career).AcceptJob(career, teamId)));
+
         c.MapPut("/watch-live", (int careerId, WatchLiveRequest req, HttpContext http, GameServices g, ICareerStore s, CancellationToken ct) =>
             Command(http, s, careerId, ct, career => g.ServiceFor(career).SetWatchLive(career, req.Enabled)));
 
@@ -355,6 +373,14 @@ public static partial class CareerEndpoints
     {
         if (Owner(http) is not { } owner) return MissingOwner;
         try { return Results.Ok(await store.UseAsync(id, owner, map, save: false, ct)); }
+        catch (KeyNotFoundException ex) { return Results.NotFound(new CommandResultDto(false, ex.Message)); }
+    }
+
+    /// <summary>Leitura que pode gravar estado gerado na hora (ex.: propostas de emprego sorteadas uma vez).</summary>
+    private static async Task<IResult> Command2<T>(HttpContext http, ICareerStore store, int id, CancellationToken ct, Func<CareerState, T> map)
+    {
+        if (Owner(http) is not { } owner) return MissingOwner;
+        try { return Results.Ok(await store.UseAsync(id, owner, map, save: true, ct)); }
         catch (KeyNotFoundException ex) { return Results.NotFound(new CommandResultDto(false, ex.Message)); }
     }
 

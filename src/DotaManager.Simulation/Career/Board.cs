@@ -75,7 +75,8 @@ public static class Board
         if (c.BoardConfidence <= 0 && !c.Fired)
         {
             c.Fired = true;
-            c.Message(InboxKind.Diretoria, "Você foi demitido", "A confiança da diretoria chegou a zero.");
+            c.Message(InboxKind.Diretoria, "Você foi demitido",
+                "A confiança da diretoria chegou a zero. Outros times da região querem você: veja as propostas no Painel.");
         }
     }
 

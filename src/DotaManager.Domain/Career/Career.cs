@@ -18,6 +18,8 @@ public sealed class Career
     public double BoardConfidence { get; set; } = 60;
     public SeasonGoal Goal { get; set; }
     public bool Fired { get; set; }
+    /// <summary>Times que querem contratar o manager demitido (JobMarket).</summary>
+    public List<int> JobOffers { get; set; } = [];
     public string MetaPatch { get; set; } = "";
     /// <summary>
     /// Snapshot do meta que esta carreira usa. Patch novo só entra na virada de temporada (seção 3.5): a carreira

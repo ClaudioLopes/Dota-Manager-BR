@@ -342,6 +342,51 @@ public class CareerTests(CareerFixture f)
     }
 
     [Fact]
+    public void Demitido_RecebePropostasDaRegiaoEAssumeOutroTime()
+    {
+        var c = f.NewCareer(14);
+        var s = new CareerService(Ctx);
+        Assert.Empty(s.JobOffers(c));
+        var old = c.HumanTeam;
+        Board.AdjustConfidence(c, -100, "teste");
+        Assert.True(c.Fired);
+        Assert.Throws<InvalidOperationException>(() => s.AdvanceWeek(c));
+
+        var offers = s.JobOffers(c);
+        Assert.Equal(Ctx.Config.Board.JobOffers, offers.Count);
+        Assert.Equal(offers.Count, offers.Distinct().Count());
+        Assert.All(offers, id =>
+        {
+            var t = c.Teams[id];
+            Assert.False(t.IsHuman);
+            Assert.Equal(old.Region, t.Region);
+            Assert.True(t.Prestige <= old.Prestige + Ctx.Config.Board.JobOfferPrestigeSlack);
+        });
+        // As propostas ficam guardadas: consultar de novo devolve as mesmas.
+        Assert.Equal(offers.ToList(), s.JobOffers(c).ToList());
+
+        var outsider = c.Teams.Values.First(t => !t.IsHuman && !offers.Contains(t.Id));
+        Assert.False(s.AcceptJob(c, outsider.Id).Ok);
+
+        var pick = offers[0];
+        var r = s.AcceptJob(c, pick);
+        Assert.True(r.Ok, r.Message);
+        Assert.Equal(pick, c.HumanTeamId);
+        Assert.True(c.HumanTeam.IsHuman);
+        Assert.False(old.IsHuman);
+        Assert.False(c.Fired);
+        Assert.Empty(c.JobOffers);
+        Assert.Equal(Ctx.Config.Board.RehireConfidence, c.BoardConfidence);
+        Assert.Equal(c.HumanTeam.Division == 2 ? SeasonGoal.SubirDeDivisao : Board.GoalFor(c.HumanTeam.Prestige), c.Goal);
+        Assert.Contains(c.Inbox, m => m.Title.StartsWith("Novo emprego"));
+
+        // A carreira segue com o time novo.
+        s.SetWatchLive(c, false);
+        Assert.True(s.AdvanceWeek(c).Completed);
+        Assert.Equal(pick, c.HumanTeamId);
+    }
+
+    [Fact]
     public void Comandos_ValidamTreinoEscalacaoEDraft()
     {
         var c = f.NewCareer();

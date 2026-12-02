@@ -290,6 +290,9 @@
   },
   "board": {
     "startConfidence": 60,
+    "jobOffers": 3,
+    "jobOfferPrestigeSlack": 5,
+    "rehireConfidence": 50,
     "goalMet": 15,
     "goalExceeded": 25,
     "goalMissed": -20,

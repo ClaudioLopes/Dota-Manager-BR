@@ -85,6 +85,10 @@ public sealed record StanceOptionDto(string Id, string Name, string Description)
 /// <summary>Ranking de pontos de circuito (1ª divisão de todas as regiões) e a situação de cada time quanto ao TI.</summary>
 public sealed record CircuitRowDto(int Rank, TeamRefDto Team, double Points, bool Qualified, string Status);
 
+/// <summary>Proposta de emprego para o manager demitido.</summary>
+public sealed record JobOfferDto(TeamRefDto Team, int Division, double Prestige, double Cash, double WeeklySponsor, int LeaguePosition,
+    string Goal, double Strength);
+
 public sealed record WatchLiveRequest(bool Enabled);
 
 public sealed record LiveAdvanceRequest(double ToMinute);

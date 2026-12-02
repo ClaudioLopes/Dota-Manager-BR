@@ -57,6 +57,8 @@ public sealed class Api(HttpClient http)
 
     public Task<CommandResultDto> LiveAdvance(int id, double toMinute) => Send(HttpMethod.Post, $"api/careers/{id}/match/live/advance", new LiveAdvanceRequest(toMinute));
     public Task<CommandResultDto> LiveStance(int id, string stance, double minute) => Send(HttpMethod.Post, $"api/careers/{id}/match/live/stance", new StanceRequest(stance, minute));
+    public Task<List<JobOfferDto>?> Jobs(int id) => http.GetFromJsonAsync<List<JobOfferDto>>($"api/careers/{id}/jobs");
+    public Task<CommandResultDto> AcceptJob(int id, int teamId) => Send(HttpMethod.Post, $"api/careers/{id}/jobs/{teamId}/accept", new { });
     public Task<CommandResultDto> WatchLive(int id, bool enabled) => Send(HttpMethod.Put, $"api/careers/{id}/watch-live", new WatchLiveRequest(enabled));
     public Task<CommandResultDto> LiveFinish(int id) => Send(HttpMethod.Post, $"api/careers/{id}/match/live/finish", new { });
     public Task<CommandResultDto> DraftAction(int id, int fixtureId, DraftActionRequest req) => Send(HttpMethod.Post, $"api/careers/{id}/draft/{fixtureId}/action", req);

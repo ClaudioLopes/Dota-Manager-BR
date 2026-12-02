@@ -50,6 +50,11 @@ public sealed class CareerService(CareerContext ctx)
     public DotaManager.Simulation.Match.MatchResult? LiveMatch(CareerState c) =>
         c.LiveGame is { DraftDone: true } ? CareerEngine.LiveMatch(ctx, c) : null;
 
+    /// <summary>Propostas de emprego do manager demitido (times da mesma região).</summary>
+    public IReadOnlyList<int> JobOffers(CareerState c) => JobMarket.Offers(ctx, c);
+
+    public CommandResult AcceptJob(CareerState c, int teamId) => From(JobMarket.Accept(ctx, c, teamId));
+
     public CommandResult SetWatchLive(CareerState c, bool enabled)
     {
         c.WatchLive = enabled;
